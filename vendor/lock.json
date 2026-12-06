@@ -164,6 +164,44 @@
           "licence": "MIT"
         }
       ]
+    },
+    {
+      "repository": "QSOLKCB/Seclusion",
+      "release": "v1.9.0",
+      "objectFormat": "sha1",
+      "commit": "9269266c8a1d45c4721149e38a99d54e2ad42b8f",
+      "tree": "e373aea790dede94e86882c6ef77b9d9e26707f6",
+      "source": "Exact GitHub commit; local checkout unavailable",
+      "scope": "Carbine model-space adaptation, licence and notice",
+      "files": [
+        {
+          "source": "LICENSE",
+          "destination": "vendor/seclusion/LICENSE",
+          "gitBlobSha1": "261eeb9e9f8b2b4b0d119366dda99c6fd7d35c64",
+          "sha256": "c71d239df91726fc519c6eb72d318ec65820627232b2f796219e87dcf35d0ab4",
+          "bytes": 11357,
+          "licence": "Apache-2.0"
+        },
+        {
+          "source": "NOTICE",
+          "destination": "vendor/seclusion/NOTICE",
+          "gitBlobSha1": "8c71fcd9c17aed424bdb3bfbe7195cda1c25efd9",
+          "sha256": "1bbded9ee02b5a7c9a091b0981d8ca5de0d847f6363d3583dae7540efa1ab5a9",
+          "bytes": 768,
+          "licence": "Apache-2.0"
+        }
+      ],
+      "adaptations": [
+        {
+          "source": "src/city/presentation.js",
+          "gitBlobSha1": "5a54158a1264550e10ec77581a7344bcca9ca098",
+          "sourceSha256": "baeb6a11dae4145e3c1fe8ee84df6d2e4975c7f565cacd5871f0dd957a0120aa",
+          "destination": "assets/service.js",
+          "sha256": "ceeede49aa13717270b494a837f02b4ddd1046a389c41e70e489c2f76339c002",
+          "licence": "Apache-2.0",
+          "changes": "Extract service casing descriptors and muzzle"
+        }
+      ]
     }
   ]
 }
