@@ -48,6 +48,7 @@ export class Session{
   const {id,...timer}=s.weapons.find(w=>w.actor==="player").timers.find(t=>t.id===this.feel.profile().id);
   const command=this.feel.step({actor:"player",origin:xyz(pos,1.59),timer,held:c.held&&!switched,reload:c.reload&&!switched});
   this.events=this.combat.step([command,...enemyCommands]);
+  if(c.trigger&&!switched&&!c.reload&&timer.ammo===0&&timer.reloadRemaining===0)this.events.push({type:"dry-fire",source:"player",weapon:this.feel.profile().id});
   const current=this.combat.snapshot(),player=current.actors.find(a=>a.id==="player"),enemies=current.actors.filter(a=>a.team===1);
   this.feel.confirm({shot:this.events.some(e=>e.type==="shot"&&e.source==="player"),hit:this.events.some(e=>e.type==="damage"&&e.source==="player"),damage:this.events.filter(e=>e.type==="damage"&&e.target==="player").reduce((n,e)=>n+e.amount,0),reloading:current.weapons.find(w=>w.actor==="player").timers.find(t=>t.id===this.feel.profile().id).reloadRemaining>0});
   this.feedback=this.feedback.filter(e=>current.tick-e.tick<=12);
@@ -68,7 +69,7 @@ export class Session{
  replay(){return {format:"blacksector.commands.v2",armoury:structuredClone(this.armoury),level:structuredClone(this.level),commands:this.commands.map(c=>({...c}))};}
 }
 export function verifyReplay(record){
- if(record?.format!=="blacksector.commands.v2"||!Array.isArray(record.commands)||record.commands.length>MAX_TICKS)throw Error("invalid replay");
+ if(record?.format!=="blacksector.commands.v2"||!record.armoury||!Array.isArray(record.commands)||record.commands.length>MAX_TICKS)throw Error("invalid replay");
  const run=new Session(record.level,record.armoury);
  for(const command of record.commands){if(run.phase!=="running")throw Error("commands after terminal state");run.step(command);}
  return run.snapshot();

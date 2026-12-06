@@ -75,3 +75,20 @@ test("four finite distinct model recipes and live generated-sector selection",()
  }
  for(const seed of [0,1,2096])expect(new Session(generateLevel(seed).level).step({...idle(),select:3}).weapon).toBe("signal");
 });
+test("empty magazine does not create a shot or damage; reload restores only its own reserve",()=>{
+ const run=new Session(fixedFixture());run.feel.setAim(run.snapshot().aim.yaw+Math.PI,0);
+ for(let i=0;i<240;i++)run.step({...idle(),held:true});
+ const before=run.snapshot();expect(before.timer.ammo).toBe(0);
+ const dry=run.step({...idle(),trigger:true});
+ expect(dry.events.some(e=>e.type==="dry-fire"&&e.source==="player")).toBe(true);
+ expect(dry.events.some(e=>e.type==="shot"&&e.source==="player")).toBe(false);
+ expect(dry.events.some(e=>e.type==="damage"&&e.source==="player")).toBe(false);
+ run.step({...idle(),reload:true});for(let i=0;i<80;i++)run.step(idle());
+ const after=run.snapshot();expect(after.timer.ammo).toBe(24);expect(after.timer.reserve).toBe(before.timer.reserve-24);
+ expect(after.inventory.slice(1)).toEqual(before.inventory.slice(1));
+});
+test("v2 replay rejects missing recipe and v1 commands instead of inventing defaults",()=>{
+ const run=new Session(fixedFixture());const record=run.replay();
+ expect(()=>verifyReplay({...record,armoury:undefined})).toThrow();
+ expect(()=>verifyReplay({...record,format:"blacksector.commands.v1"})).toThrow();
+});

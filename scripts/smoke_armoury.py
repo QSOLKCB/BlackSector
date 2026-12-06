@@ -47,7 +47,8 @@ def main():
                         page.wait_for_function("(name) => document.querySelector('#weaponName').textContent === name", arg=name)
                         page.wait_for_timeout(400)
                         assert page.locator("#ammo").inner_text().startswith(f"{capacity} /"), "capture/switch fired unexpectedly"
-                        page.mouse.click(640, 360)
+                        page.mouse.down()
+                        page.mouse.up()
                         page.wait_for_function("(n) => document.querySelector('#ammo').textContent.startsWith((n-1)+' /')", arg=capacity)
                         page.wait_for_function("document.querySelector('#hitFeedback').textContent.length > 0")
                         page.screenshot(path=str(args.evidence / f"{name}.png"))

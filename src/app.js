@@ -69,7 +69,7 @@ function frame(now){
    accumulator+=dt;let count=0;
    while(accumulator>=1/60&&count++<6&&run.phase==="running"){
     accumulator-=1/60;const s=run.step(controls.take());
-    for(const e of s.events){if(e.type==="shot"){const sound={service:[130,.075,.045,"sawtooth"],pulse:[340,.05,.035,"square"],heavy:[65,.19,.075,"sawtooth"],signal:[520,.11,.05,"triangle"],sentinel:[230,.075,.035,"sawtooth"]}[e.weapon];if(sound)beep(...sound);}if(e.type==="damage"&&e.source==="player")beep(850,.055);if(e.type==="elimination"&&e.source==="player")beep(1150,.16);if(e.type==="supply"||e.type==="reload-complete")beep(440,.13);}
+    for(const e of s.events){if(e.type==="shot"){const sound={service:[130,.075,.045,"sawtooth"],pulse:[340,.05,.035,"square"],heavy:[65,.19,.075,"sawtooth"],signal:[520,.11,.05,"triangle"],sentinel:[230,.075,.035,"sawtooth"]}[e.weapon];if(sound)beep(...sound);}if(e.type==="damage"&&e.source==="player")beep(850,.055);if(e.type==="elimination"&&e.source==="player")beep(1150,.16);if(e.type==="dry-fire")beep(90,.045,.025,"square");if(e.type==="supply"||e.type==="reload-complete")beep(440,.13);}
    }
    if(run.phase!=="running")pause(run.phase==="extracted"?"SECTOR CLEARED — extraction complete.":run.phase==="dead"?"SIGNAL LOST — try again.":"Time limit reached.");
   }
