@@ -20,7 +20,7 @@ for donor in lock["donors"]:
         count += 1
     for item in donor.get("adaptations", []):
         path = (root / item["destination"]).resolve()
-        if not path.is_relative_to(root / "assets") or hashlib.sha256(path.read_bytes()).hexdigest() != item["sha256"]:
+        if not (path.is_relative_to(root / "assets") or path.is_relative_to(root / "src/game/engine")) or hashlib.sha256(path.read_bytes()).hexdigest() != item["sha256"]:
             raise SystemExit(f"Adaptation verification failed: {path}")
         count += 1
 print(f"Verified {count} vendor/adapted files")

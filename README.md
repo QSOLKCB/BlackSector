@@ -14,7 +14,7 @@ Just you, your weapons, and the darkness.
 
 ## Development status
 
-**Pre-alpha — BS-001 playable candidate (unqualified).** The candidate implements a browser session, Three.js renderer, native 3D carbine and generated sectors. Browser and owner playability checks remain outstanding. See [implementation status](docs/BS-001-STATUS.md). The following describe the intended game; four-weapon Armoury and later content remain planned.
+**Pre-alpha — BS-002 Armoury candidate (unqualified).** Four native weapon models, weapon selection, confirmed-hit effects and tuning build on the BS-001 facility. See [Armoury status](docs/BS-002-STATUS.md). Native browser and exact-package owner qualification remain outstanding.
 
 - Seeded, compact industrial facilities with connected rooms, combat encounters and extraction.
 - Four distinctive fictional weapon designs adapted from Seclusion as true 3D viewmodels.
@@ -29,7 +29,7 @@ uv run --no-project python scripts/verify_vendor.py
 uv run --no-project python -m http.server --bind 127.0.0.1 8000
 ```
 
-Open http://127.0.0.1:8000/ in a WebGL2 browser. Choose Training room or a seed, then Resume to capture the mouse. WASD, mouse, LMB fire, RMB ADS, R reload, E extract, Escape pause. Clear the hostiles before extracting. Exposure and headlight sliders are presentation-only. Select quality before starting a new session.
+Open http://127.0.0.1:8000/ in a WebGL2 browser. Choose Training room or a seed, then Resume to capture the mouse. WASD, mouse, LMB fire, RMB ADS, 1–4 / mouse wheel select, R reload, E extract, Escape pause. Clear the hostiles before extracting. Exposure and headlight sliders are presentation-only. Weapon tuning is validated and applied only to a newly started session; export the recipe from the menu. Select quality before starting a new session.
 
 Run `bun test ./tests` with a locally authorised Bun version and record `bun --version`. This candidate is not yet a qualified release.
 
