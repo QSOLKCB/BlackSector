@@ -2,7 +2,7 @@
 import {test,expect} from "bun:test";
 import {Session,idle,verifyReplay} from "../src/game/session.js";
 import {Controls} from "../src/game/input.js";
-import {DEFAULT_ARMOURY,tuneArmoury,admitArmoury,WEAPON_IDS,SENTINEL} from "../src/game/armoury.js";
+import {DEFAULT_ARMOURY,tuneArmoury,admitArmoury,serializeArmoury,WEAPON_IDS,SENTINEL} from "../src/game/armoury.js";
 import {Combat3D} from "../src/game/engine/combat3d.js";
 import {MODELS} from "../assets/armoury.js";
 import {fixedFixture,generateLevel,validateLevel} from "../src/generation/level.js";
@@ -43,7 +43,7 @@ test("switch during reload preserves both magazines and cancels a same-tick trig
  expect(s.inventory[1].ammo).toBe(36);
 });
 test("switch clears held and pending input without swallowing fresh click",()=>{
- const c=new Controls();c.capture();c.lock(true);c.up(0);c.down(0);c.key("Digit2",true);
+ const c=new Controls();c.capture();c.lock(true);c.take();c.up(0);c.down(0);c.key("Digit2",true);
  const sw=c.take();expect(sw.select).toBe(1);expect(sw.trigger).toBe(false);expect(sw.held).toBe(false);
  c.up(0);c.down(0);expect(c.take().trigger).toBe(true);
  c.up(0);c.key("Digit3",true);c.take();c.down(0);expect(c.take().trigger).toBe(true);
@@ -91,4 +91,55 @@ test("v2 replay rejects missing recipe and v1 commands instead of inventing defa
  const run=new Session(fixedFixture());const record=run.replay();
  expect(()=>verifyReplay({...record,armoury:undefined})).toThrow();
  expect(()=>verifyReplay({...record,format:"blacksector.commands.v1"})).toThrow();
+});
+
+test("reselecting active weapon preserves automatic fire and pending edge",()=>{
+ function simulate(reselect){
+  const run=new Session(fixedFixture()),c=new Controls();c.lock(true);
+  run.step(c.take());c.down(0);
+  if(reselect)c.key("Digit1",true);
+  run.step(c.take());if(reselect){c.key("Digit1",false);c.key("Digit1",true);}
+  for(let i=0;i<30;i++)run.step(c.take());
+  return run.snapshot().timer.ammo;
+ }
+ const control=simulate(false);
+ expect(control).toBeLessThan(23);expect(simulate(true)).toBe(control);
+});
+test("cancel overrides simultaneous fire and selection, but a fresh post-lock click survives",()=>{
+ const run=new Session(fixedFixture());
+ const cancelled=run.step({...idle(),cancel:true,trigger:true,held:true,select:1});
+ expect(cancelled.weapon).toBe("service");expect(cancelled.timer.ammo).toBe(24);
+ expect(cancelled.events.some(e=>e.type==="shot"&&e.source==="player")).toBe(false);
+ expect(run.step(idle()).timer.ammo).toBe(24);
+ const c=new Controls();c.lock(true);c.down(0);c.up(0);
+ expect(run.step(c.take()).timer.ammo).toBe(24);
+ expect(run.step(c.take()).timer.ammo).toBe(23);
+});
+test("held empty automatic produces bounded dry-fire events, not shots",()=>{
+ const run=new Session(fixedFixture());
+ // Turn away using replayable commands so the target remains alive.
+ run.step({...idle(),yaw:Math.PI});
+ const clicks=[];
+ for(let i=0;i<260;i++){
+  const s=run.step({...idle(),held:true});
+  if(s.events.some(e=>e.type==="dry-fire"))clicks.push(s.tick);
+ }
+ expect(run.snapshot().timer.ammo).toBe(0);
+ expect(clicks.length).toBeGreaterThan(1);
+ expect(clicks.every((t,i)=>i===0||t-clicks[i-1]>=12)).toBe(true);
+ const s=run.step({...idle(),cancel:true,held:true,trigger:true});
+ expect(s.events.some(e=>e.type==="dry-fire"||e.type==="shot"&&e.source==="player")).toBe(false);
+ expect(verifyReplay(run.replay())).toEqual(s);
+});
+test("exported JSON round-trips and reordered fields admit without weakening fixed fields",()=>{
+ const recipe=tuneArmoury(DEFAULT_ARMOURY,2,{recoil:.08,interval:.8,spread:.01,reload:2});
+ const text=serializeArmoury(recipe);
+ expect(text.endsWith("\n")).toBe(true);
+ expect(JSON.parse(text)).toEqual(recipe);
+ const reorder=o=>Object.fromEntries(Object.entries(o).reverse());
+ const changed=JSON.parse(text);changed.profiles=changed.profiles.map(p=>({...p,view:reorder(p.view),handling:reorder(p.handling)}));
+ const run=new Session(fixedFixture(),changed);const snapshot=run.step({...idle(),trigger:true});
+ expect(verifyReplay(run.replay())).toEqual(snapshot);
+ changed.profiles[0].view.hipFov=1.3;
+ expect(()=>admitArmoury(changed)).toThrow();
 });

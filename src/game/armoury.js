@@ -14,13 +14,14 @@ const raw=[
 ];
 export const DEFAULT_ARMOURY=validateWeaponFeel({format:"qsol.vanillajs.weapon-feel.v1",version:1,seed:0,profiles:raw});
 export const SENTINEL=defineWeapon3D({...base,id:"sentinel",damage:7,headMultiplier:1,range:16,spread:0,interval:.72,magazine:12,reserve:120,reload:1.8});
+const sameFields=(a,b)=>Object.keys(a).length===Object.keys(b).length&&Object.keys(b).every(k=>Object.hasOwn(a,k)&&a[k]===b[k]);
 export function admitArmoury(recipe=DEFAULT_ARMOURY){
  const a=validateWeaponFeel(recipe);
  if(a.profiles.length!==4||a.profiles.some((p,i)=>p.id!==WEAPON_IDS[i]))throw Error("four ordered BlackSector profiles required");
  for(let i=0;i<4;i++){
   const p=a.profiles[i],d=DEFAULT_ARMOURY.profiles[i];
   if(p.label!==d.label||Object.keys(d.weapon).some(k=>!["recoil","interval","spread","reload"].includes(k)&&p.weapon[k]!==d.weapon[k])||
-     JSON.stringify(p.view)!==JSON.stringify(d.view)||JSON.stringify(p.handling)!==JSON.stringify(d.handling))throw Error("unsupported tuning field");
+     !sameFields(p.view,d.view)||!sameFields(p.handling,d.handling))throw Error("unsupported tuning field");
  }
  return a;
 }
@@ -30,3 +31,5 @@ export function tuneArmoury(recipe,index,values){
  Object.assign(a.profiles[index].weapon,values);
  return admitArmoury(a);
 }
+
+export function serializeArmoury(recipe){return JSON.stringify(admitArmoury(recipe),null,2)+"\n";}

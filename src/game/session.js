@@ -3,7 +3,7 @@ import {compileLevel} from "../generation/world.js";
 import {Combat3D} from "./engine/combat3d.js";
 import {WeaponFeel} from "./engine/weapon-feel.js";
 import {admitArmoury,SENTINEL} from "./armoury.js";
-const STEP=1/60, MAX_TICKS=36000;
+const STEP=1/60, MAX_TICKS=36000, DRY_FIRE_TICKS=12;
 const xyz=(p,y=0)=>[p[0],y,p[1]],xz=p=>[p[0],p[2]],distance=(a,b)=>Math.hypot(a[0]-b[0],a[1]-b[1]);
 export const idle=()=>({x:0,z:0,yaw:0,pitch:0,held:false,trigger:false,reload:false,interact:false,ads:false,cancel:false,select:-1});
 function admitCommand(c){
@@ -22,12 +22,14 @@ export class Session{
   this.combat=new Combat3D({actors:[{id:"player",team:0,position:xyz(level.spawn),health:100,armour:0},...level.enemies.map(e=>({id:e.id,team:1,position:xyz(e.position),health:64,armour:0}))],weapons:[...this.armoury.profiles.map(p=>p.weapon),SENTINEL],solids:this.world.boxes.map((b,i)=>({id:"box-"+i,box:{min:[...b.min],max:[...b.max]},material:"stone"}))});
   this.feel=new WeaponFeel({...this.armoury,seed:level.acceptedSeed});
   const target=level.enemies[0].position;this.feel.setAim(Math.atan2(level.spawn[0]-target[0],level.spawn[1]-target[1]),0);
-  this.phase="running";this.collected=new Set();this.events=[];this.commands=[];this.feedback=[];this.lastHit=null;this.lastKill=null;
+  this.phase="running";this.collected=new Set();this.events=[];this.commands=[];this.feedback=[];this.lastHit=null;this.lastKill=null;this.lastDryTick=-DRY_FIRE_TICKS;
  }
  snapshot(){const s=this.combat.snapshot();return {phase:this.phase,tick:s.tick,player:s.actors.find(a=>a.id==="player"),enemies:s.actors.filter(a=>a.team===1),timer:s.weapons.find(w=>w.actor==="player").timers.find(t=>t.id===this.feel.profile().id),inventory:s.weapons.find(w=>w.actor==="player").timers.filter(t=>t.id!=="sentinel"),weapon:this.feel.profile().id,weaponLabel:this.feel.profile().label,reloadDuration:this.feel.profile().weapon.reload,feedback:structuredClone(this.feedback),lastHit:structuredClone(this.lastHit),lastKill:this.lastKill,aim:this.feel.aim(),presentation:this.feel.presentation(),collected:[...this.collected],events:structuredClone(this.events)};}
  step(raw){
-  const c=admitCommand(raw);if(this.phase!=="running")return this.snapshot();
-  this.commands.push(c);this.events=[];
+  const admitted=admitCommand(raw);if(this.phase!=="running")return this.snapshot();
+  this.commands.push(admitted);this.events=[];
+  // Cancellation is a barrier: retain the raw command for replay, suppress all player actions.
+  const c=admitted.cancel?{...idle(),cancel:true}:admitted;
   const switched=c.select>=0&&this.feel.select(c.select);
   if(c.cancel||switched){this.feel.cancel();this.combat.cancelTriggers();}
   this.feel.setADS(c.ads);this.feel.addLook(c.yaw,c.pitch);if(c.trigger&&!switched)this.feel.trigger();this.feel.consumeLook();
@@ -48,7 +50,12 @@ export class Session{
   const {id,...timer}=s.weapons.find(w=>w.actor==="player").timers.find(t=>t.id===this.feel.profile().id);
   const command=this.feel.step({actor:"player",origin:xyz(pos,1.59),timer,held:c.held&&!switched,reload:c.reload&&!switched});
   this.events=this.combat.step([command,...enemyCommands]);
-  if(c.trigger&&!switched&&!c.reload&&timer.ammo===0&&timer.reloadRemaining===0)this.events.push({type:"dry-fire",source:"player",weapon:this.feel.profile().id});
+  const auto=this.feel.profile().weapon.archetype==="automatic";
+  if(!switched&&!c.cancel&&!c.reload&&timer.ammo===0&&timer.reloadRemaining===0&&timer.cooldown<=1e-12&&
+     (c.trigger||(auto&&c.held&&s.tick-this.lastDryTick>=DRY_FIRE_TICKS))){
+   this.lastDryTick=s.tick;
+   this.events.push({type:"dry-fire",source:"player",weapon:this.feel.profile().id});
+  }
   const current=this.combat.snapshot(),player=current.actors.find(a=>a.id==="player"),enemies=current.actors.filter(a=>a.team===1);
   this.feel.confirm({shot:this.events.some(e=>e.type==="shot"&&e.source==="player"),hit:this.events.some(e=>e.type==="damage"&&e.source==="player"),damage:this.events.filter(e=>e.type==="damage"&&e.target==="player").reduce((n,e)=>n+e.amount,0),reloading:current.weapons.find(w=>w.actor==="player").timers.find(t=>t.id===this.feel.profile().id).reloadRemaining>0});
   this.feedback=this.feedback.filter(e=>current.tick-e.tick<=12);

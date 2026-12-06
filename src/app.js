@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: Apache-2.0
 import {generateLevel,fixedFixture} from "./generation/level.js";
 import {Session} from "./game/session.js";
-import {DEFAULT_ARMOURY,tuneArmoury} from "./game/armoury.js";
+import {DEFAULT_ARMOURY,tuneArmoury,serializeArmoury} from "./game/armoury.js";
 import {Controls} from "./game/input.js";
 import {View} from "./render/view.js";
 const $=id=>document.getElementById(id),canvas=$("view"),controls=new Controls();
@@ -12,7 +12,7 @@ function showTune(){const p=recipe.profiles[Number($("tuneWeapon").value)].weapo
 $("tuneWeapon").onchange=showTune;
 $("tuneApply").onclick=()=>{try{const values=Object.fromEntries(Object.entries(tuneKeys).map(([key,id])=>[key,$(id).valueAsNumber]));recipe=tuneArmoury(recipe,Number($("tuneWeapon").value),values);$("tuneStatus").textContent="Accepted for next session; current run unchanged.";}catch(e){$("tuneStatus").textContent=e.message;}};
 $("tuneReset").onclick=()=>{recipe=DEFAULT_ARMOURY;showTune();$("tuneStatus").textContent="Defaults restored for next session.";};
-$("tuneExport").onclick=()=>{const url=URL.createObjectURL(new Blob([JSON.stringify(recipe,null,2)+"\\n"],{type:"application/json"}));const a=document.createElement("a");a.href=url;a.download="blacksector-armoury.json";a.click();setTimeout(()=>URL.revokeObjectURL(url),0);};showTune();
+$("tuneExport").onclick=()=>{const url=URL.createObjectURL(new Blob([serializeArmoury(recipe)],{type:"application/json"}));const a=document.createElement("a");a.href=url;a.download="blacksector-armoury.json";a.click();setTimeout(()=>URL.revokeObjectURL(url),0);};showTune();
 const settings=()=>({exposure:Number($("exposure").value),light:Number($("light").value)});
 function beep(freq,duration,volume=.035,type="triangle"){
  if(!audio||audio.state!=="running")return;
@@ -34,7 +34,7 @@ function start(fixture){
   const result=fixture?{ok:true,level:fixedFixture()}:generateLevel(Number(seedText));
   if(!result.ok)throw Error("Generation exhausted. Choose another seed or the training room.");
   const next=new Session(result.level,recipe);view?.dispose();view=null;run=null;
-  view=new View(canvas,next,$("quality").value);run=next;controls.reset();$("hud").hidden=false;
+  view=new View(canvas,next,$("quality").value);run=next;controls.reset(0);$("hud").hidden=false;
   view.render(run.snapshot(),settings());pause("Sector ready. Click Resume to capture the mouse.");
  }catch(e){pause(String(e.message));}
 }

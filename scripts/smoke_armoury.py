@@ -9,11 +9,16 @@ from pathlib import Path
 import subprocess
 import threading
 
-from playwright.sync_api import sync_playwright
-
 ROOT = Path(__file__).resolve().parents[1]
 
+def require(condition, message):
+    if not condition:
+        raise RuntimeError(message)
+
+
 def main():
+    from playwright.sync_api import sync_playwright
+
     parser = argparse.ArgumentParser()
     parser.add_argument("--evidence", type=Path, required=True)
     args = parser.parse_args()
@@ -39,6 +44,13 @@ def main():
                         page.route("**/*", route)
                         page.goto(origin + "/")
                         page.select_option("#quality", "low")
+                        if index == 0:
+                            page.locator("#tuning summary").click()
+                            with page.expect_download() as download:
+                                page.click("#tuneExport")
+                            exported = json.loads(Path(download.value.path()).read_text(encoding="utf-8"))
+                            require(len(exported["profiles"]) == 4, "Exported recipe is incomplete")
+                            page.locator("#tuning summary").click()
                         page.click("#fixture")
                         page.wait_for_function("document.querySelector('#ammo').textContent.startsWith('24 /')")
                         page.click("#resume")
@@ -46,7 +58,7 @@ def main():
                         page.keyboard.press(str(index + 1))
                         page.wait_for_function("(name) => document.querySelector('#weaponName').textContent === name", arg=name)
                         page.wait_for_timeout(400)
-                        assert page.locator("#ammo").inner_text().startswith(f"{capacity} /"), "capture/switch fired unexpectedly"
+                        require(page.locator("#ammo").inner_text().startswith(f"{capacity} /"), "capture/switch fired unexpectedly")
                         page.mouse.down()
                         page.mouse.up()
                         page.wait_for_function("(n) => document.querySelector('#ammo').textContent.startsWith((n-1)+' /')", arg=capacity)
@@ -55,8 +67,8 @@ def main():
                         rows.append({"weapon": name, "ammo": page.locator("#ammo").inner_text(), "hit": page.locator("#hitFeedback").inner_text()})
                     finally:
                         page.close()
-                assert not errors, errors
-                assert not external, external
+                require(not errors, f"Browser errors: {errors}")
+                require(not external, f"External requests: {external}")
                 receipt = {"head": subprocess.check_output(["git","rev-parse","HEAD"], cwd=ROOT, text=True).strip(),
                            "browser": browser.version, "tests": rows, "errors": errors, "externalRequests": external,
                            "renderer": "headless; native GPU performance not assessed"}
