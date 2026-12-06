@@ -1,0 +1,67 @@
+// SPDX-License-Identifier: Apache-2.0
+import {generateLevel,fixedFixture} from "./generation/level.js";
+import {Session} from "./game/session.js";
+import {Controls} from "./game/input.js";
+import {View} from "./render/view.js";
+const $=id=>document.getElementById(id),canvas=$("view"),controls=new Controls();
+let run=null,view=null,previous=0,accumulator=0,paused=true,audio=null;
+const settings=()=>({exposure:Number($("exposure").value),light:Number($("light").value)});
+function beep(freq,duration,volume=.035,type="triangle"){
+ if(!audio||audio.state!=="running")return;
+ const oscillator=audio.createOscillator(),gain=audio.createGain(),t=audio.currentTime;
+ oscillator.type=type;oscillator.frequency.setValueAtTime(freq,t);oscillator.frequency.exponentialRampToValueAtTime(Math.max(35,freq/3),t+duration);
+ gain.gain.setValueAtTime(volume,t);gain.gain.exponentialRampToValueAtTime(.0001,t+duration);
+ oscillator.connect(gain).connect(audio.destination);oscillator.start(t);oscillator.stop(t+duration);oscillator.onended=()=>{oscillator.disconnect();gain.disconnect();};
+}
+function audioStart(){try{audio??=new AudioContext();audio.resume().catch(()=>{});}catch{}}
+function pause(message){
+ paused=true;controls.lock(false);accumulator=0;$("menu").hidden=false;$("resume").hidden=!run||run.phase!=="running";$("message").textContent=message;
+ if(document.pointerLockElement===canvas)document.exitPointerLock();
+}
+function capture(){if(!run||run.phase!=="running")return;controls.capture();audioStart();try{const result=canvas.requestPointerLock();result?.catch?.(()=>pause("Pointer lock denied; click Resume to retry."));}catch{pause("Pointer lock unavailable.");}}
+function start(fixture){
+ if(document.pointerLockElement===canvas)document.exitPointerLock();
+ try{
+  const seedText=$("seed").value;if(!fixture&&!/^\d+$/.test(seedText))throw Error("Enter a valid unsigned integer seed.");
+  const result=fixture?{ok:true,level:fixedFixture()}:generateLevel(Number(seedText));
+  if(!result.ok)throw Error("Generation exhausted. Choose another seed or the training room.");
+  const next=new Session(result.level);view?.dispose();view=null;run=null;
+  view=new View(canvas,next,$("quality").value);run=next;controls.reset();$("hud").hidden=false;
+  view.render(run.snapshot(),settings());pause("Sector ready. Click Resume to capture the mouse.");
+ }catch(e){pause(String(e.message));}
+}
+$("start").onclick=()=>start(false);$("fixture").onclick=()=>start(true);$("resume").onclick=capture;
+canvas.addEventListener("mousedown",e=>{if(document.pointerLockElement!==canvas){if(e.button===0)capture();return;}controls.down(e.button);});
+document.addEventListener("mouseup",e=>controls.up(e.button));canvas.addEventListener("contextmenu",e=>e.preventDefault());
+document.addEventListener("pointerlockchange",()=>{const locked=document.pointerLockElement===canvas;controls.lock(locked);paused=!locked;accumulator=0;if(locked){$("menu").hidden=true;previous=performance.now();}else if(run&&run.phase==="running")pause("Paused. Resume to continue.");});
+document.addEventListener("pointerlockerror",()=>pause("Pointer lock denied."));
+document.addEventListener("mousemove",e=>controls.look(e.movementX,e.movementY,Number($("sense").value),$("invert").checked));
+document.addEventListener("keydown",e=>{if(e.code==="Escape"&&run)pause("Paused.");if(document.pointerLockElement===canvas){controls.key(e.code,true);e.preventDefault();}});
+document.addEventListener("keyup",e=>controls.key(e.code,false));
+window.addEventListener("blur",()=>{if(run&&!paused)pause("Focus lost. Paused.");});
+document.addEventListener("visibilitychange",()=>{if(document.hidden&&run&&!paused)pause("Paused.");});
+canvas.addEventListener("webglcontextlost",e=>{e.preventDefault();pause("Graphics context lost. Start a new sector to retry.");$("resume").hidden=true;});
+function drawHud(s){
+ $("health").textContent=Math.ceil(s.player.health);$("ammo").textContent=s.timer.ammo+" / "+s.timer.reserve;
+ const left=s.enemies.filter(e=>e.health>0).length;$("objective").textContent=left?left+" HOSTILES REMAIN":"EXTRACT · E";
+ const distance=Math.hypot(s.player.position[0]-run.level.exit[0],s.player.position[2]-run.level.exit[1]);
+ $("status").textContent=s.timer.reloadRemaining?"RELOADING":!left&&distance<1.1?"PRESS E TO EXTRACT":s.timer.ammo===0?"EMPTY · R RELOAD":"EXIT "+Math.ceil(distance)+" m";
+ $("cross").classList.toggle("hit",s.presentation.hit>0);
+}
+function frame(now){
+ const dt=Math.min(.1,Math.max(0,(now-previous)/1000));previous=now;
+ if(run&&view){
+  if(!paused&&run.phase==="running"){
+   accumulator+=dt;let count=0;
+   while(accumulator>=1/60&&count++<6&&run.phase==="running"){
+    accumulator-=1/60;const s=run.step(controls.take());
+    for(const e of s.events){if(e.type==="shot")beep(e.source==="player"?130:230,.075,.045,"sawtooth");if(e.type==="damage"&&e.source==="player")beep(850,.055);if(e.type==="supply"||e.type==="reload-complete")beep(440,.13);}
+   }
+   if(run.phase!=="running")pause(run.phase==="extracted"?"SECTOR CLEARED — extraction complete.":run.phase==="dead"?"SIGNAL LOST — try again.":"Time limit reached.");
+  }
+  const s=run.snapshot();view.render(s,settings());drawHud(s);
+ }
+ requestAnimationFrame(frame);
+}
+requestAnimationFrame(frame);
+window.addEventListener("pagehide",()=>{view?.dispose();audio?.close().catch(()=>{});});
