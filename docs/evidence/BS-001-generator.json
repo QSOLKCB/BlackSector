@@ -1,0 +1,43 @@
+{
+  "format": "blacksector.bs001.partial.v1",
+  "baseline": "c024e789d5739cb555d13eb7549ef654026fc3a7",
+  "tree": "67df933735b94552ebbd0ae4210f08fa510614c5",
+  "runner": "isolated V8 JavaScript execution (not Bun or browser)",
+  "corpus": {
+    "first": 0,
+    "last": 999,
+    "attempted": 1000,
+    "success": 1000,
+    "failed": [],
+    "fallbacks": 0,
+    "retries": 0,
+    "minBoxes": 82,
+    "maxBoxes": 110,
+    "minOpen": 431,
+    "maxOpen": 600
+  },
+  "fixture": {
+    "openCells": 191,
+    "solidCount": 47
+  },
+  "checks": {
+    "fixture": true,
+    "seedBounds": true,
+    "upper": true,
+    "distinct": true
+  },
+  "invalidChecks": {
+    "blockedSpawn": true,
+    "overlapActor": true,
+    "invalidTransform": true,
+    "overbudget": true,
+    "disconnectedGraph": true,
+    "duplicateId": true
+  },
+  "limitations": [
+    "Canonical JSON equality executed; SHA-256 checks authored in Bun tests but not executed.",
+    "Independent grid-aligned blocker reconstruction; actual FPSJS admitScene/compileScene/floor.route not executed.",
+    "Forced retry exhaustion and browser gameplay not tested.",
+    "No donor imports, Three.js or playable build; FPSJS qualification blocked."
+  ]
+}

@@ -14,7 +14,7 @@ Just you, your weapons, and the darkness.
 
 ## Development status
 
-**Pre-alpha — design and planning.** No playable build has been released yet. The following are planned features, not existing capabilities.
+**Pre-alpha — BS-001 draft.** A donor-independent procedural generator and fixed-room scene projection are under development; no playable build or qualified runtime dependencies exist yet. See [implementation status](docs/BS-001-STATUS.md). The following are planned gameplay features, not existing capabilities.
 
 - Seeded, compact industrial facilities with connected rooms, combat encounters and extraction.
 - Four distinctive fictional weapon designs adapted from Seclusion as true 3D viewmodels.
