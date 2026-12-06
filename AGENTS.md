@@ -19,8 +19,8 @@ Build a small, genuinely enjoyable procedural science-fiction FPS. The project i
 ## Architecture and controls
 - One authoritative fixed-step simulation (initially 60 Hz), one collision/level contract and one combat owner. Three.js observes state, never awards damage or determines mission completion.
 - Use FPSJS planar collision only within its admitted contract; no stairs/jump/elevated walkable floors until a separately tested collision upgrade.
-- WASD, mouse look, LMB fire, RMB ADS, R reload, E interact/extract, Escape pause; offer sensitivity/invert-Y. Pointer-lock acquisition must not fire; quick presses and held automatic fire must work, no double inputs or stuck controls. Controller/touch alternatives are later explicit gates.
-- Admit finite bounded data; seed generation explicitly; no eval, executable imported content, unbounded loops or world generation retries.
+- WASD, mouse look, LMB fire, RMB ADS, R reload, E interact/extract, Escape pause; offer sensitivity/invert-Y. Only the click acquiring pointer lock is suppressed (including its held button until release); subsequent fresh clicks while locked fire normally. Quick presses and held automatic fire must work, no double inputs or stuck controls. Controller/touch alternatives are later explicit gates.
+- Admit finite bounded data; seed generation explicitly. No eval, executable imported content or unbounded loops/retries. Permit only deterministic derived-seed retries within the documented generation attempt limit. On exhaustion report failure and offer the known playable fixture explicitly; never silently substitute it or count it as generated success.
 - Use authoritative events for sounds, reload, impacts and visual feedback. Rendering interpolation and cosmetic randomness do not mutate gameplay.
 
 ## Evidence and delivery
@@ -28,5 +28,5 @@ Build a small, genuinely enjoyable procedural science-fiction FPS. The project i
 - Test pure logic with Bun; verify actual packaged Chromium input, rendering, combat and extraction via Playwright. Distinguish executed tests from inferred claims. Log exact environment, head SHA, test counts, failures, screenshots and measured frame distributions. Do not confuse headless/software-renderer results with native GPU performance.
 - Keep CI short: fast deterministic tests first; bounded browser smoke next; longer seed/endurance jobs separately dispatched or scheduled when appropriate. Never skip correctness for speed. Use OPT only after measurement and equivalence checks.
 - Validate local package with external network denied; document startup and teardown. Keep a SHA-256 evidence manifest for release qualification.
-- A green CI result is necessary but not sufficient. Require owner gameplay acceptance (docs/PLAYABILITY.md) before the next gameplay milestone or release. Clearly mark pending owner checks; never fabricate a playthrough.
+- A green CI result is necessary but not sufficient. Require owner gameplay acceptance (docs/PLAYABILITY.md) for the exact current baseline head and package SHA-256 before the next gameplay milestone, and for the exact release candidate before release. Gameplay-affecting changes invalidate earlier acceptance. Clearly mark pending owner checks; never fabricate a playthrough.
 - PRs must state scope, donor provenance, tests, limitations and review head. No tag, merge or release without owner approval. Never force-push or discard existing work.

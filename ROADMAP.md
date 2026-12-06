@@ -20,7 +20,7 @@ PR 2 starts with a fixed, polished combat-room fixture, then uses the same scene
 
 PR 3 builds on that exact playable baseline. See [BS-002](docs/missions/BS-002.md). Do not import all four weapons before one feels good.
 
-Each subsequent PR must preserve the prior playable loop, pass targeted technical gates and receive explicit owner playability acceptance before the next implementation milestone. Fix failures instead of masking them with new features. Later milestones may be reordered or removed by the owner. No automatic tagging.
+Each subsequent PR must preserve the prior playable loop, pass targeted technical gates and receive explicit owner playability acceptance for the exact current baseline commit and package SHA-256 before the next implementation milestone, and for the exact candidate before release (see docs/PLAYABILITY.md). Fix failures instead of masking them with new features. Later milestones may be reordered or removed by the owner. No automatic tagging.
 
 ## Release definition
 

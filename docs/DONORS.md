@@ -1,13 +1,31 @@
 # Donor inventory and provenance
 
-Initial candidate references inspected on 2026-12-06. These are not imported dependencies or qualification results. Donor branches remain read-only. Resolve tags to commits and verify trees locally before extraction; record any mismatch rather than silently changing pins.
+Initial candidate references inspected on 2026-12-06. These are not imported dependencies or qualification results. Donor branches remain read-only. Resolve tags to commits and verify trees locally before extraction; record any mismatch rather than silently changing pins. An unresolved candidate is a blocking qualification item, not an approved pin.
 
 | Donor | Release | Observed commit | Observed tree |
 | --- | --- | --- | --- |
 | QSOLKCB/Seclusion | v1.9.0 | `9269266c8a1d45c4721149e38a99d54e2ad42b8f` | `e373aea790dede94e86882c6ef77b9d9e26707f6` |
-| QSOLKCB/FPSJS | v1.0.0 | `f0cc54bb5b9df01b3a65ea1c90f3cbedb43050e12c1107b0c112890bff8862e7` | `7c4f84b6f368af0b7de52ef162b44dcf80e48c688f9b94c069898da8277bea00` |
+| QSOLKCB/FPSJS | v1.0.0 | Pending local Git resolution | Pending local Git resolution |
 | QSOLKCB/VANILLAJS | v3.6.0 | `a44fba969df9af058d778e92fea87824ffb574f8` | `832c24c605705f5c3f74cf8f305e2e9ef2431f6a` |
 | mrdoob/three.js | TBD | TBD | TBD |
+
+### FPSJS identity qualification (blocking)
+
+The GitHub tag ref, release target, commit endpoint and PR #11 merge agree on an API-reported 64-hex commit identifier; its Git commit and tree endpoints likewise return a 64-hex tree identifier. This is not evidence that the identifiers are checkoutable by standard Git. A direct `git ls-remote` attempt failed because github.com could not be resolved in the review environment. The 40-character prefix could not be resolved through the connector either. Do not truncate, guess or treat these identifiers as qualified checkout pins. API observations are retained in the original documentation commit, not in the candidate checkout columns above.
+
+Before importing FPSJS in BS-001, use an authorised local checkout with the upstream tag available and run:
+
+```sh
+git -C ~/FPSJS remote get-url origin
+git -C ~/FPSJS rev-parse --show-object-format
+git -C ~/FPSJS rev-parse --verify 'refs/tags/v1.0.0^{commit}'
+git -C ~/FPSJS rev-parse --verify 'refs/tags/v1.0.0^{tree}'
+git -C ~/FPSJS cat-file -t 'refs/tags/v1.0.0^{commit}'
+git -C ~/FPSJS cat-file -t 'refs/tags/v1.0.0^{tree}'
+git -C ~/FPSJS status --porcelain
+```
+
+Verify the origin and tag against upstream using authorised `git ls-remote`/fetch if needed (do not alter donor worktree contents). Record the full locally resolvable commit/tree and object format; require the object types `commit` and `tree` and exact upstream tag agreement. For a SHA-1 repository expect 40 hex characters; for another supported object format require explicit verified evidence. Update this table and the vendor lock before importing. If qualification fails, stop FPSJS admission and report the blocker; do not silently substitute main or an alternative revision.
 
 Root licence texts for the three QSOL repositories were observed as Apache-2.0; verify per-file terms, nested vendor licences and notices separately. Three.js is normally MIT; verify the selected distribution and preserve its licence. Do not copy third-party assets without verifying their terms.
 

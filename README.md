@@ -39,7 +39,7 @@ Just you, your weapons, and the darkness.
 
 [Seclusion](https://github.com/QSOLKCB/Seclusion) is an asset and design donor; [FPSJS](https://github.com/QSOLKCB/FPSJS) supplies scene and spatial contracts; [VANILLAJS](https://github.com/QSOLKCB/VANILLAJS) supplies selected simulation, input, audio and combat modules; [Three.js](https://github.com/mrdoob/three.js) is the proposed rendering layer.
 
-Native HTML, CSS and JavaScript; Bun for JavaScript tooling; Python standard library and uv for local utilities. Dependencies are pinned and served locally. See the donor inventory before importing anything.
+Native HTML, CSS and JavaScript; Bun for JavaScript tooling; Python standard library and uv for local utilities. The target is pinned, locally served runtime dependencies. None have yet been selected as qualified runtime dependencies or vendored; offline readiness is unverified. See the donor inventory before importing anything.
 
 **Gameplay first. Graphics second. Engineering underneath.**
 
