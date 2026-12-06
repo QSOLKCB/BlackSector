@@ -1,0 +1,26 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1280 320" role="img" aria-labelledby="title desc">
+<title id="title">BLACKSECTOR</title><desc id="desc">Industrial science-fiction title with a dark facility corridor, amber warning lights and red sector marker.</desc>
+<defs>
+<linearGradient id="bg" x2="0" y2="1"><stop stop-color="#11181c"/><stop offset="1" stop-color="#030506"/></linearGradient>
+<radialGradient id="glow"><stop stop-color="#ad552d" stop-opacity=".4"/><stop offset="1" stop-color="#080a0c" stop-opacity="0"/></radialGradient>
+<pattern id="grid" width="32" height="32" patternUnits="userSpaceOnUse"><path d="M32 0H0V32" stroke="#7c8e97" stroke-opacity=".09" fill="none"/></pattern>
+<pattern id="hazard" width="32" height="32" patternUnits="userSpaceOnUse" patternTransform="rotate(40)"><rect width="12" height="32" fill="#d18b39"/></pattern>
+</defs>
+<rect width="1280" height="320" fill="url(#bg)"/><rect width="1280" height="320" fill="url(#grid)"/>
+<ellipse cx="1060" cy="162" rx="320" ry="210" fill="url(#glow)"/>
+<g stroke="#56636b" fill="none" stroke-width="2" opacity=".55">
+<path d="M750 0L975 101H1145L1280 0M750 320L975 219H1145L1280 320M850 0L1000 119H1120L1280 45M850 320L1000 201H1120L1280 275"/>
+<path d="M975 101V219M1145 101V219M1000 119V201M1120 119V201M1020 135H1100V185H1020Z"/>
+<path d="M750 0V320M850 0V320M928 64V256M1198 58V262"/>
+</g>
+<path d="M760 14L975 110M1270 14L1144 110M760 306L975 210M1270 306L1144 210" stroke="#d98940" stroke-width="4" opacity=".7"/>
+<g fill="#1b2328" stroke="#697780"><path d="M1040 145h40v30h-40z"/><path d="M1053 147v26M1067 147v26"/></g>
+<circle cx="1060" cy="160" r="5" fill="#f05343"/>
+<path d="M38 30H220M38 30V65M1242 290H1080M1242 290V255" stroke="#d78d42" stroke-width="2" fill="none"/>
+<rect x="38" y="270" width="110" height="10" fill="url(#hazard)" opacity=".8"/>
+<g font-family="monospace" fill="#a8b4bb" letter-spacing="4"><text x="52" y="63" font-size="15">QSOL-IMC / GAME DIVISION</text><text x="52" y="253" font-size="15">SECTOR ACCESS // PROCEDURAL FIRST-PERSON COMBAT</text><text x="1240" y="44" font-size="12" text-anchor="end">BS // 001</text></g>
+<text x="48" y="174" font-family="Arial,Helvetica,sans-serif" font-weight="900" font-size="101" letter-spacing="-4" fill="#e5e9eb">BLACK<tspan fill="#d28a42">SECTOR</tspan></text>
+<path d="M52 193H675L702 206H52Z" fill="#c47b36"/>
+<text x="52" y="229" font-family="monospace" font-weight="bold" font-size="19" letter-spacing="2.3" fill="#e0e4e7">ENTER THE DARK. ELIMINATE THE THREAT.</text>
+<g font-family="monospace" font-size="12" fill="#a8b4bb" text-anchor="end"><text x="1238" y="275">OFFLINE / SEEDED / 3D</text></g>
+</svg>
