@@ -128,6 +128,26 @@
           "bytes": 9378,
           "licence": "Apache-2.0"
         }
+      ],
+      "adaptations": [
+        {
+          "source": "vendor/vanillajs/modules/combat3d/index.js",
+          "gitBlobSha256": "7884782be558744f7ce72f7511d3022b4264248929f215694e49e2a3d6a81108",
+          "sourceSha256": "635ab98c2d654330c0d329c2f2cdbbab57ffde0b027d38cf554ccc10d1dc1c50",
+          "destination": "src/game/engine/combat3d.js",
+          "sha256": "706afa8339e8884b8ced9c9de08d9782d13d3f8107161862563122d7c70ca195",
+          "licence": "Apache-2.0",
+          "changes": "Five definitions, selected-weapon ammunition pickup, relative import paths"
+        },
+        {
+          "source": "vendor/vanillajs/modules/weapon-feel/index.js",
+          "gitBlobSha256": "2da2525400ff5fa7b96396462b86e84d5f63b7b24afc4f2f83bc524299dee52e",
+          "sourceSha256": "a0adcd145fe35ce085d4fba4e83e5e57c10de8d5bc6287f53e7c2d49afcbfb9f",
+          "destination": "src/game/engine/weapon-feel.js",
+          "sha256": "6885b69a3a7a0b51ac9ba6ee8d80944d8e5b168b68c110c5e6af04927c6cec28",
+          "licence": "Apache-2.0",
+          "changes": "Four profiles, relative imports to adapted combat and pinned math"
+        }
       ]
     },
     {
@@ -200,6 +220,15 @@
           "sha256": "ceeede49aa13717270b494a837f02b4ddd1046a389c41e70e489c2f76339c002",
           "licence": "Apache-2.0",
           "changes": "Extract service casing descriptors and muzzle"
+        },
+        {
+          "source": "src/city/presentation.js",
+          "gitBlobSha1": "5a54158a1264550e10ec77581a7344bcca9ca098",
+          "sourceSha256": "baeb6a11dae4145e3c1fe8ee84df6d2e4975c7f565cacd5871f0dd957a0120aa",
+          "destination": "assets/armoury.js",
+          "sha256": "95e3f207a3e489040dcf02fe218fe7554670988ef6f0d627addc59452369862b",
+          "licence": "Apache-2.0",
+          "changes": "Extract pulse, heavy and signal casing descriptors, animated cells and emitter anchors; preserve service recipe"
         }
       ]
     }

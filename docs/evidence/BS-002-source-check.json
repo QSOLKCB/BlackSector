@@ -1,0 +1,60 @@
+{
+  "format": "blacksector.armoury-source-check.v1",
+  "testedHead": "33169232043b1988587962bfab4ae4c01defe997",
+  "runner": "isolated V8 transformed source-loader with JSON clone and UTF-8 TextEncoder shims; exact engine version unavailable",
+  "tests": {
+    "shots": [
+      {
+        "weapon": "service",
+        "damage": 46.50393593790834,
+        "part": "head",
+        "ammo": 23,
+        "remainingHP": 17.496064062091662
+      },
+      {
+        "weapon": "pulse",
+        "damage": 18.00449061024574,
+        "part": "head",
+        "ammo": 35,
+        "remainingHP": 45.99550938975426
+      },
+      {
+        "weapon": "heavy",
+        "damage": 64,
+        "part": "head",
+        "ammo": 5,
+        "remainingHP": 0
+      },
+      {
+        "weapon": "signal",
+        "damage": 64,
+        "part": "head",
+        "ammo": 9,
+        "remainingHP": 0
+      }
+    ],
+    "wall": {
+      "hp": 64,
+      "impact": "wall"
+    },
+    "reload": {
+      "ammo": 24,
+      "reserve": 95
+    },
+    "input": true,
+    "tuning": true,
+    "generated": 3,
+    "modelParts": {
+      "service": 22,
+      "pulse": 26,
+      "heavy": 22,
+      "signal": 17
+    },
+    "replayParity": 4
+  },
+  "limitations": [
+    "Native ESM/Bun, complete seed corpus and actual browser not executed.",
+    "Model descriptors counted, not rendered or visually assessed.",
+    "Receipt precedes test/doc/provenance-only follow-up."
+  ]
+}
