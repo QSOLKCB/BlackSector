@@ -18,7 +18,7 @@ function pause(message){
  paused=true;controls.lock(false);accumulator=0;$("menu").hidden=false;$("resume").hidden=!run||run.phase!=="running";$("message").textContent=message;
  if(document.pointerLockElement===canvas)document.exitPointerLock();
 }
-function capture(){if(!run||run.phase!=="running")return;controls.capture();audioStart();try{const result=canvas.requestPointerLock();result?.catch?.(()=>pause("Pointer lock denied; click Resume to retry."));}catch{pause("Pointer lock unavailable.");}}
+function capture(suppressButton=false){if(!run||run.phase!=="running")return;controls.capture();if(!suppressButton)controls.up(0);audioStart();try{const result=canvas.requestPointerLock();result?.catch?.(()=>pause("Pointer lock denied; click Resume to retry."));}catch{pause("Pointer lock unavailable.");}}
 function start(fixture){
  if(document.pointerLockElement===canvas)document.exitPointerLock();
  try{
@@ -30,8 +30,8 @@ function start(fixture){
   view.render(run.snapshot(),settings());pause("Sector ready. Click Resume to capture the mouse.");
  }catch(e){pause(String(e.message));}
 }
-$("start").onclick=()=>start(false);$("fixture").onclick=()=>start(true);$("resume").onclick=capture;
-canvas.addEventListener("mousedown",e=>{if(document.pointerLockElement!==canvas){if(e.button===0)capture();return;}controls.down(e.button);});
+$("start").onclick=()=>start(false);$("fixture").onclick=()=>start(true);$("resume").onclick=()=>capture(false);
+canvas.addEventListener("mousedown",e=>{if(document.pointerLockElement!==canvas){if(e.button===0)capture(true);return;}controls.down(e.button);});
 document.addEventListener("mouseup",e=>controls.up(e.button));canvas.addEventListener("contextmenu",e=>e.preventDefault());
 document.addEventListener("pointerlockchange",()=>{const locked=document.pointerLockElement===canvas;controls.lock(locked);paused=!locked;accumulator=0;if(locked){$("menu").hidden=true;previous=performance.now();}else if(run&&run.phase==="running")pause("Paused. Resume to continue.");});
 document.addEventListener("pointerlockerror",()=>pause("Pointer lock denied."));

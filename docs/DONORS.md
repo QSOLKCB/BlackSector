@@ -7,7 +7,7 @@ Initial candidate references inspected on 2026-12-06. These are not imported dep
 | QSOLKCB/Seclusion | v1.9.0 | `9269266c8a1d45c4721149e38a99d54e2ad42b8f` | `e373aea790dede94e86882c6ef77b9d9e26707f6` |
 | QSOLKCB/FPSJS | v1.0.0 | `f0cc54bb5b9df01b3a65ea1c90f3cbedb43050e12c1107b0c112890bff8862e7` | `7c4f84b6f368af0b7de52ef162b44dcf80e48c688f9b94c069898da8277bea00` |
 | QSOLKCB/VANILLAJS | v3.6.0 | `a44fba969df9af058d778e92fea87824ffb574f8` | `832c24c605705f5c3f74cf8f305e2e9ef2431f6a` |
-| mrdoob/three.js | TBD | TBD | TBD |
+| mrdoob/three.js | r180 | `0af9729d0c143a86a1d725d6e2c3ad83301f3f34` | `3142d44c747f730863ebb156255a423e95b44c35` |
 
 ### FPSJS identity qualification — resolved
 
@@ -35,3 +35,6 @@ FPSJS already includes a VANILLAJS vendor closure. Inspect whether its public SD
 
 ## Required import receipt
 For each imported or adapted component record repository/origin, exact commit/tree, local checkout dirty status, source paths, destination paths, licences/notices, modifications, transitive dependencies, file SHA-256 and tests/limitations. Record rejected candidates too. Preserve original attribution and modification notices. Create a machine-readable vendor lock in BS-001 when actual dependencies are selected.
+
+## Playable-sector imports
+The vendor lock records Three.js r180 native WebGL/core modules and MIT licence, four additional unmodified VANILLAJS modules from the already qualified FPSJS v1.0.0 tree (retaining v3.5.0 as the sole runtime pin), and an attributed model-space carbine adaptation from Seclusion v1.9.0. Source and destination blob identities/raw SHA-256 are recorded. Seclusion and Three.js local checkouts were unavailable; exact API commit/blob evidence was used. No code from Babylon.js, threejs-starter-bun or Claude Code Game Studios is imported. Interactive visual settings and lightweight playtest handover are design ideas only. Future imports require their own qualification.
