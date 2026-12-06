@@ -1,0 +1,31 @@
+# Donor inventory and provenance
+
+Initial candidate references inspected on 2026-12-06. These are not imported dependencies or qualification results. Donor branches remain read-only. Resolve tags to commits and verify trees locally before extraction; record any mismatch rather than silently changing pins.
+
+| Donor | Release | Observed commit | Observed tree |
+| --- | --- | --- | --- |
+| QSOLKCB/Seclusion | v1.9.0 | `9269266c8a1d45c4721149e38a99d54e2ad42b8f` | `e373aea790dede94e86882c6ef77b9d9e26707f6` |
+| QSOLKCB/FPSJS | v1.0.0 | `f0cc54bb5b9df01b3a65ea1c90f3cbedb43050e12c1107b0c112890bff8862e7` | `7c4f84b6f368af0b7de52ef162b44dcf80e48c688f9b94c069898da8277bea00` |
+| QSOLKCB/VANILLAJS | v3.6.0 | `a44fba969df9af058d778e92fea87824ffb574f8` | `832c24c605705f5c3f74cf8f305e2e9ef2431f6a` |
+| mrdoob/three.js | TBD | TBD | TBD |
+
+Root licence texts for the three QSOL repositories were observed as Apache-2.0; verify per-file terms, nested vendor licences and notices separately. Three.js is normally MIT; verify the selected distribution and preserve its licence. Do not copy third-party assets without verifying their terms.
+
+## Candidates
+
+| Source | Candidate | Reuse decision |
+| --- | --- | --- |
+| Seclusion src/city/presentation.js, instrumentGeometry | Four bevelled casing recipes, colours, reload offsets | Extract model-space shapes before 2D projection; native 3D adapter |
+| Seclusion src/armoury/equipment.js | Four frame identities and appearance options | Retain identities, redesign game balance; no economy import |
+| Seclusion src/hostile/models.js | Original procedural machine models | Adapt selected silhouettes; verify geometry and licence closure |
+| Seclusion src/genesis/generator.js, src/genesis/scene-adapter.js | Seeded generation and FPSJS integration ideas | Study, not copy the city simulation |
+| Seclusion src/foundry/material-finishes.js | Original surface markings | Adapt as material detail, not entire Foundry |
+| FPSJS docs/SDK.md, modules/sdk/index.js | admitScene, compileScene, floor queries, orientation | Use narrow public scene/collision interface; no HybridView renderer |
+| VANILLAJS docs/WEAPON_FEEL.md, modules/weapon-feel/index.js, modules/combat3d/index.js | Immediate look, trigger buffering, ADS and combat | Qualify and use one combat owner |
+| VANILLAJS modules/input, gamepad, audio2d, math, time | Selected input/audio/math/time APIs | Import only proven dependency closure |
+| Three.js | Native ES module build and needed addons | Pin exact release/commit, file hashes and licence; no runtime CDN |
+
+FPSJS already includes a VANILLAJS vendor closure. Inspect whether its public SDK can use the newer VANILLAJS candidate without API/behaviour drift. Do not silently substitute incompatible versions or ship duplicate simulation/rendering ownership. Keep the existing FPSJS closure when needed until an explicit compatibility test justifies consolidation.
+
+## Required import receipt
+For each imported or adapted component record repository/origin, exact commit/tree, local checkout dirty status, source paths, destination paths, licences/notices, modifications, transitive dependencies, file SHA-256 and tests/limitations. Record rejected candidates too. Preserve original attribution and modification notices. Create a machine-readable vendor lock in BS-001 when actual dependencies are selected.
