@@ -1,0 +1,30 @@
+// SPDX-License-Identifier: Apache-2.0
+import {test,expect} from "bun:test";
+import {Session,idle,verifyReplay} from "../src/game/session.js";
+import {Controls} from "../src/game/input.js";
+import {fixedFixture,generateLevel} from "../src/generation/level.js";
+test("capture click suppressed, fresh sub-tick click retained, held fire and reset",()=>{
+ const c=new Controls();c.capture();c.lock(true);c.down(0);expect(c.take().held).toBe(false);c.up(0);
+ c.down(0);c.up(0);const edge=c.take();expect(edge.trigger).toBe(true);expect(edge.held).toBe(false);expect(c.take().trigger).toBe(false);
+ c.down(0);expect(c.take().held).toBe(true);expect(c.take().held).toBe(true);
+ c.key("KeyW",true);c.lock(false);expect(c.take()).toEqual({...idle(),cancel:true});
+});
+test("actual combat, finite ammo, damage, reload, and command replay",()=>{
+ const run=new Session(fixedFixture());const first=run.step({...idle(),trigger:true});
+ expect(first.timer.ammo).toBe(23);expect(first.events.some(e=>e.type==="shot"&&e.source==="player")).toBe(true);
+ for(let i=0;i<60;i++)run.step({...idle(),held:true});
+ expect(run.snapshot().enemies[0].health).toBe(0);
+ const before=run.snapshot().timer;run.step({...idle(),reload:true});for(let i=0;i<90;i++)run.step(idle());
+ const end=run.snapshot();expect(end.timer.ammo).toBe(24);expect(end.timer.ammo+end.timer.reserve).toBe(before.ammo+before.reserve);
+ expect(verifyReplay(run.replay())).toEqual(end);
+});
+test("generated sector creates real combat session and accepts a movement tick",()=>{
+ for(const seed of [0,1,2096]){
+  const level=generateLevel(seed).level,run=new Session(level);
+  const s=run.step({...idle(),z:-1});expect(s.tick).toBe(1);expect(s.enemies.length).toBe(level.enemies.length);
+ }
+});
+test("idle player can die; terminal state is not stepped",()=>{
+ const run=new Session(fixedFixture());for(let i=0;i<1800&&run.phase==="running";i++)run.step(idle());
+ expect(run.phase).toBe("dead");const end=run.snapshot();expect(run.step(idle())).toEqual(end);
+});

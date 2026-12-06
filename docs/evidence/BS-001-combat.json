@@ -1,0 +1,42 @@
+{
+  "format": "blacksector.combat-source-check.v1",
+  "testedHead": "dcea6b0d8c955b59d83772fa4391deb093590809",
+  "runner": "isolated V8 source-loader; JSON structuredClone and UTF-8 TextEncoder shims; exact engine version unavailable",
+  "fixture": {
+    "firstAmmo": 23,
+    "enemyHealth": 0,
+    "playerHealth": 93.78754708320177,
+    "reloadedAmmo": 24,
+    "reserve": 88,
+    "ammoConserved": true,
+    "replayEqual": true,
+    "idleDeathTick": 726
+  },
+  "generated": [
+    {
+      "seed": 0,
+      "tick": 1,
+      "enemies": 4
+    },
+    {
+      "seed": 1,
+      "tick": 1,
+      "enemies": 3
+    },
+    {
+      "seed": 2096,
+      "tick": 1,
+      "enemies": 4
+    }
+  ],
+  "input": {
+    "captureSuppressed": true,
+    "shortClickRetained": true
+  },
+  "limitations": [
+    "Not native ESM/Bun execution",
+    "No rendering or browser event execution",
+    "No extraction or supply test",
+    "Final follow-up changes app capture wiring and docs; no new simulation verification"
+  ]
+}

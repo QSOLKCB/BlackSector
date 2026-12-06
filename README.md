@@ -14,13 +14,24 @@ Just you, your weapons, and the darkness.
 
 ## Development status
 
-**Pre-alpha — BS-001 draft.** A donor-independent procedural generator and fixed-room scene projection are under development; the FPSJS scene/collision closure is vendored and source-qualified, but no playable build exists yet. See [implementation status](docs/BS-001-STATUS.md). The following are planned gameplay features, not existing capabilities.
+**Pre-alpha — BS-001 playable candidate (unqualified).** The candidate implements a browser session, Three.js renderer, native 3D carbine and generated sectors. Browser and owner playability checks remain outstanding. See [implementation status](docs/BS-001-STATUS.md). The following describe the intended game; four-weapon Armoury and later content remain planned.
 
 - Seeded, compact industrial facilities with connected rooms, combat encounters and extraction.
 - Four distinctive fictional weapon designs adapted from Seclusion as true 3D viewmodels.
 - Three.js rendering with procedural PBR materials, lighting, shadows and effects.
 - Responsive first-person controls, original procedural audio and short replayable sessions.
 - Static, offline-capable browser distribution without a build server or CDN.
+
+## Run the candidate locally
+
+```sh
+uv run --no-project python scripts/verify_vendor.py
+uv run --no-project python -m http.server --bind 127.0.0.1 8000
+```
+
+Open http://127.0.0.1:8000/ in a WebGL2 browser. Choose Training room or a seed, then Resume to capture the mouse. WASD, mouse, LMB fire, RMB ADS, R reload, E extract, Escape pause. Clear the hostiles before extracting. Exposure and headlight sliders are presentation-only. Select quality before starting a new session.
+
+Run `bun test ./tests` with a locally authorised Bun version and record `bun --version`. This candidate is not yet a qualified release.
 
 ## Development documents
 
@@ -39,7 +50,7 @@ Just you, your weapons, and the darkness.
 
 [Seclusion](https://github.com/QSOLKCB/Seclusion) is an asset and design donor; [FPSJS](https://github.com/QSOLKCB/FPSJS) supplies scene and spatial contracts; [VANILLAJS](https://github.com/QSOLKCB/VANILLAJS) supplies selected simulation, input, audio and combat modules; [Three.js](https://github.com/mrdoob/three.js) is the proposed rendering layer.
 
-Native HTML, CSS and JavaScript; Bun for JavaScript tooling; Python standard library and uv for local utilities. The target is pinned, locally served runtime dependencies. The narrow FPSJS scene/collision closure is vendored; the remaining runtime dependencies and offline readiness are unverified. See the donor inventory before importing anything.
+Native HTML, CSS and JavaScript; Bun for JavaScript tooling; Python standard library and uv for local utilities. The target is pinned, locally served runtime dependencies. Three.js r180 and the FPSJS-pinned VANILLAJS v3.5.0 combat closure are vendored. The Seclusion service carbine recipe is adapted with attribution. Browser/offline readiness remains unverified. See the donor inventory before importing anything.
 
 **Gameplay first. Graphics second. Engineering underneath.**
 
