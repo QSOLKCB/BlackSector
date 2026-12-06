@@ -56,5 +56,34 @@
     "Native ESM/Bun, complete seed corpus and actual browser not executed.",
     "Model descriptors counted, not rendered or visually assessed.",
     "Receipt precedes test/doc/provenance-only follow-up."
-  ]
+  ],
+  "followup": {
+    "testedHead": "142e69381ca93dab53dc8e26fcd1fe2d724bbbe3",
+    "runner": "isolated V8 transformed source loader, assertion shim, JSON clone and UTF-8 TextEncoder shims; not native Bun",
+    "passed": 16,
+    "failed": 0,
+    "files": [
+      "tests/armoury.test.js",
+      "tests/session.test.js"
+    ],
+    "presentationSourceSyntax": [
+      "src/app.js",
+      "src/render/view.js"
+    ],
+    "coverage": [
+      "four weapon shots, damage, impacts, independent magazines and replay",
+      "solid wall occlusion",
+      "switch during reload",
+      "pending/held trigger cancellation",
+      "bounded immutable tuning and replay recipe",
+      "five definition bound and selected ammo pickup",
+      "model descriptors and generated-sector selection",
+      "empty-magazine dry fire and reload",
+      "missing recipe/old replay rejection",
+      "capture and short click",
+      "original combat and reload",
+      "generated session starts",
+      "player death and terminal freeze"
+    ]
+  }
 }

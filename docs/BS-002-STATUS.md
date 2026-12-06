@@ -11,7 +11,7 @@ Baseline `4b0b0073e5c6e9ac904963ce864769223539b2f2`. Owner playthrough feedback:
 - Existing facility generation, wall textures, lights and presentation retained.
 
 ## Evidence
-[Source-loader receipt](evidence/BS-002-source-check.json) records four weapon shots/damage/replays, blocked wall, ammo conservation, switch/input, tuning and three generated starts. These are isolated source checks, not native Bun or browser results. Additional Bun tests are authored. The browser smoke script is authored but not run here. No exact native runtime/version, screenshots, full seed corpus, complete extraction, offline package or owner approval is asserted.
+[Source-loader receipt](evidence/BS-002-source-check.json) records four weapon shots/damage/replays, blocked wall, ammo conservation, switch/input, tuning and three generated starts. These are isolated source checks, not native Bun or browser results. The final gameplay head `142e69381ca93dab53dc8e26fcd1fe2d724bbbe3` also passed 16/16 Armoury and session test cases under the isolated source-loader assertion shim; no native Bun run is claimed. Empty fire, recipe admission and original-session regression checks are included. The browser smoke script is authored but not run here. No exact native runtime/version, screenshots, full seed corpus, complete extraction, offline package or owner approval is asserted.
 
 Local checks:
 ```sh
