@@ -14,7 +14,7 @@ Just you, your weapons, and the darkness.
 
 ## Development status
 
-**Pre-alpha — BS-001 draft.** A donor-independent procedural generator and fixed-room scene projection are under development; no playable build or qualified runtime dependencies exist yet. See [implementation status](docs/BS-001-STATUS.md). The following are planned gameplay features, not existing capabilities.
+**Pre-alpha — BS-001 draft.** A donor-independent procedural generator and fixed-room scene projection are under development; the FPSJS scene/collision closure is vendored and source-qualified, but no playable build exists yet. See [implementation status](docs/BS-001-STATUS.md). The following are planned gameplay features, not existing capabilities.
 
 - Seeded, compact industrial facilities with connected rooms, combat encounters and extraction.
 - Four distinctive fictional weapon designs adapted from Seclusion as true 3D viewmodels.
@@ -39,7 +39,7 @@ Just you, your weapons, and the darkness.
 
 [Seclusion](https://github.com/QSOLKCB/Seclusion) is an asset and design donor; [FPSJS](https://github.com/QSOLKCB/FPSJS) supplies scene and spatial contracts; [VANILLAJS](https://github.com/QSOLKCB/VANILLAJS) supplies selected simulation, input, audio and combat modules; [Three.js](https://github.com/mrdoob/three.js) is the proposed rendering layer.
 
-Native HTML, CSS and JavaScript; Bun for JavaScript tooling; Python standard library and uv for local utilities. The target is pinned, locally served runtime dependencies. None have yet been selected as qualified runtime dependencies or vendored; offline readiness is unverified. See the donor inventory before importing anything.
+Native HTML, CSS and JavaScript; Bun for JavaScript tooling; Python standard library and uv for local utilities. The target is pinned, locally served runtime dependencies. The narrow FPSJS scene/collision closure is vendored; the remaining runtime dependencies and offline readiness are unverified. See the donor inventory before importing anything.
 
 **Gameplay first. Graphics second. Engineering underneath.**
 
