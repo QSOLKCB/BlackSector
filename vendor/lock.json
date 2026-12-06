@@ -1,0 +1,102 @@
+{
+  "format": "blacksector.vendor-lock.v1",
+  "donors": [
+    {
+      "repository": "QSOLKCB/FPSJS",
+      "release": "v1.0.0",
+      "objectFormat": "sha256",
+      "commit": "f0cc54bb5b9df01b3a65ea1c90f3cbedb43050e12c1107b0c112890bff8862e7",
+      "tree": "7c4f84b6f368af0b7de52ef162b44dcf80e48c688f9b94c069898da8277bea00",
+      "source": "owner terminal receipt and exact GitHub tree/blob verification",
+      "dirtyStatus": "owner reported empty git status --short output",
+      "scope": "unmodified scene and floor closure only",
+      "nestedVANILLAJS": {
+        "release": "v3.5.0",
+        "commit": "9d95d74b355ec17add32db0b55f0f71130f9c004",
+        "scope": "math and collision; retain FPSJS pin pending explicit consolidation qualification"
+      },
+      "files": [
+        {
+          "source": "LICENSE",
+          "destination": "vendor/fpsjs/LICENSE",
+          "gitBlobSha256": "ed43975fbdc3084195eb94723b5f6df44eeeed1cdda7db0c7121edf5d84569ab",
+          "sha256": "c71d239df91726fc519c6eb72d318ec65820627232b2f796219e87dcf35d0ab4",
+          "bytes": 11357,
+          "licence": "Apache-2.0"
+        },
+        {
+          "source": "modules/hybrid/floor.js",
+          "destination": "vendor/fpsjs/modules/hybrid/floor.js",
+          "gitBlobSha256": "ee42949a249b581c835ebe71c4e11af9a2bcd0e230868bb70880cbab066adc86",
+          "sha256": "c103b4e8574481b5ce8a19093ee399a979f1be2a879dfb3f38e39b02197771df",
+          "bytes": 3761,
+          "licence": "Apache-2.0"
+        },
+        {
+          "source": "modules/hybrid/scene.js",
+          "destination": "vendor/fpsjs/modules/hybrid/scene.js",
+          "gitBlobSha256": "13d7f0544ff03ce37c7531b0b83fd382e4a27239b6c7de4edfaccf8a48a0df22",
+          "sha256": "4bdd43bd9e9c182343b9d49d71366e5781f1091cb7ae07a89a351218cfd56420",
+          "bytes": 5060,
+          "licence": "Apache-2.0"
+        },
+        {
+          "source": "modules/hybrid/world.js",
+          "destination": "vendor/fpsjs/modules/hybrid/world.js",
+          "gitBlobSha256": "08b8054fbcd0bee30e4dc5d4282591264b1152cb05442f4bc05094e6da0c1fe4",
+          "sha256": "5a5b7dc61d16813b218e0238a15e426943fb0cfe36481ece7eb9704384a9e656",
+          "bytes": 1702,
+          "licence": "Apache-2.0"
+        },
+        {
+          "source": "modules/radiance/splats.js",
+          "destination": "vendor/fpsjs/modules/radiance/splats.js",
+          "gitBlobSha256": "de92460037a0b35c9110be085f4794d1805b901743515db7c6056b42dd97ee0f",
+          "sha256": "55f79effbf8ea7365add10738a159ebe419c383ad96a7f19b2e72a8c43a339a6",
+          "bytes": 2863,
+          "licence": "Apache-2.0"
+        },
+        {
+          "source": "NOTICE",
+          "destination": "vendor/fpsjs/NOTICE",
+          "gitBlobSha256": "343cb5057177c7f986f4f404f7b6dd8631a7ad4d80acfbef680e1f37e5a192e0",
+          "sha256": "1cadc42ae52cb677f340f32855541740628bc2774c5fd6fdc9b3526e2da12f46",
+          "bytes": 528,
+          "licence": "Apache-2.0"
+        },
+        {
+          "source": "vendor/vanillajs/LICENSE",
+          "destination": "vendor/fpsjs/vendor/vanillajs/LICENSE",
+          "gitBlobSha256": "ed43975fbdc3084195eb94723b5f6df44eeeed1cdda7db0c7121edf5d84569ab",
+          "sha256": "c71d239df91726fc519c6eb72d318ec65820627232b2f796219e87dcf35d0ab4",
+          "bytes": 11357,
+          "licence": "Apache-2.0"
+        },
+        {
+          "source": "vendor/vanillajs/modules/collision/index.js",
+          "destination": "vendor/fpsjs/vendor/vanillajs/modules/collision/index.js",
+          "gitBlobSha256": "2fe20bb7703c39d878d470305b4a46c63dc001e13cb590d4521ca05f4d35e360",
+          "sha256": "99c0f4bc106d4162fc5bea057a7108d7cf52526279b2a8ad4e4f27c1f0e6f5c1",
+          "bytes": 12454,
+          "licence": "Apache-2.0"
+        },
+        {
+          "source": "vendor/vanillajs/modules/math/index.js",
+          "destination": "vendor/fpsjs/vendor/vanillajs/modules/math/index.js",
+          "gitBlobSha256": "81d0dd201b251681e0724bf75e04b89515ea6c174c961af34343b916a95e2319",
+          "sha256": "4f4ebf0786b97342c11004b8830a535890b16693458a0436edb1fc581a411da7",
+          "bytes": 3042,
+          "licence": "Apache-2.0"
+        },
+        {
+          "source": "vendor/vanillajs/NOTICE",
+          "destination": "vendor/fpsjs/vendor/vanillajs/NOTICE",
+          "gitBlobSha256": "662f995577d572ff10c8363bd8e25b5c69882835a5295edf119835b4cc17564f",
+          "sha256": "3e00b198d9b7e8cf9aba1b6095caf815dd276bd7cff6c3e517927bf690c2c302",
+          "bytes": 15487,
+          "licence": "Apache-2.0"
+        }
+      ]
+    }
+  ]
+}

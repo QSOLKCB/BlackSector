@@ -1,0 +1,35 @@
+{
+  "format": "blacksector.fpsjs-integration.v1",
+  "fpsjs": {
+    "commit": "f0cc54bb5b9df01b3a65ea1c90f3cbedb43050e12c1107b0c112890bff8862e7",
+    "tree": "7c4f84b6f368af0b7de52ef162b44dcf80e48c688f9b94c069898da8277bea00",
+    "objectFormat": "sha256"
+  },
+  "runner": "isolated V8; source text loaded through import/export adapter, not native ESM or Bun",
+  "sourceBlobsVerified": 10,
+  "attempted": 16,
+  "success": 16,
+  "failed": [],
+  "firstSeed": 0,
+  "lastSeed": 15,
+  "landmarkRoutes": 196,
+  "fixedFixture": true,
+  "wallBlocks": true,
+  "clearInterior": true,
+  "blockedWall": true,
+  "movement": {
+    "from": [
+      16.5,
+      15.5
+    ],
+    "to": [
+      16.300001,
+      15.5
+    ]
+  },
+  "limitations": [
+    "Not browser or native ESM execution.",
+    "Full 1,000-seed FPSJS integration corpus authored as Bun test, not executed.",
+    "No rendering, weapons, combat or package acceptance."
+  ]
+}
