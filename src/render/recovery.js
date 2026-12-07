@@ -33,5 +33,6 @@ export function drawWithFallback(view,settings){
   catch(e){disableHDR(view,e);r.setRenderTarget(null);r.info.reset();}
  }
  view.metrics.activeBloom=false;
+ r.setRenderTarget(null);
  r.render(view.scene,view.camera);
 }

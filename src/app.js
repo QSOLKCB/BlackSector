@@ -39,14 +39,15 @@ function pause(message){
 function capture(suppressButton=false){if(!run||run.phase!=="running")return;controls.capture();if(!suppressButton)controls.up(0);audioStart();try{const result=canvas.requestPointerLock();result?.catch?.(()=>pause("Pointer lock denied; click Resume to retry."));}catch{pause("Pointer lock unavailable.");}}
 function start(fixture){
  if(document.pointerLockElement===canvas)document.exitPointerLock();
+ let replacing=false;
  try{
   const seedText=$("seed").value;if(!fixture&&!/^\d+$/.test(seedText))throw Error("Enter a valid unsigned integer seed.");
   const result=fixture?{ok:true,level:fixedFixture()}:generateLevel(Number(seedText));
   if(!result.ok)throw Error("Generation exhausted. Choose another seed or the training room.");
-  const next=new Session(result.level,recipe);view?.dispose();view=null;run=null;
+  const next=new Session(result.level,recipe);replacing=true;view?.dispose();view=null;run=null;
   view=new View(canvas,next,$("quality").value);run=next;resetMetrics();controls.reset(0);$("hud").hidden=false;
   view.render(run.snapshot(),settings());pause(view.metrics.hdrStatus==="fallback"?"HDR unavailable; direct rendering active. Click Resume.":"Sector ready. Click Resume to capture the mouse.");
- }catch(e){if(run&&view)renderFailure(e);else pause(String(e.message));}
+ }catch(e){if(replacing)renderFailure(e);else pause(String(e.message));}
 }
 $("start").onclick=()=>start(false);$("fixture").onclick=()=>start(true);$("resume").onclick=()=>capture(false);
 canvas.addEventListener("mousedown",e=>{if(document.pointerLockElement!==canvas){if(e.button===0)capture(true);return;}controls.down(e.button);});
@@ -80,7 +81,7 @@ function renderFailure(e){
 function frame(now){
  try{
  const elapsed=now-previous,dt=Math.min(.1,Math.max(0,elapsed/1000));previous=now;
- if(run&&view){
+ if(run&&view&&!view.renderer.getContext().isContextLost()){
   if(!paused&&run.phase==="running"){
    accumulator+=dt;let count=0;
    while(accumulator>=1/60&&count++<6&&run.phase==="running"){
