@@ -42,7 +42,7 @@ export function createHostileRig(role,geometries,make){
   cylinder(hip,[0,-.37,0],[.057,.19,.057],armour);
   ell(hip,[0,-.51,.025],[.085,.075,.13],trim);
   legs.push(hip);
-  const shoulder=new T.Group();shoulder.position.set(side*.235,1.22,0);group.add(shoulder);
+  const shoulder=new T.Group();shoulder.position.set(side*.225,1.22,0);group.add(shoulder);
   ell(shoulder,[0,0,0],[.075,.09,.085],trim);
   cylinder(shoulder,[0,-.125,0],[.048,.17,.048],joint);
   ell(shoulder,[0,-.23,.02],[.052,.065,.055],trim);
