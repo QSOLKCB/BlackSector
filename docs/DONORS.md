@@ -44,3 +44,6 @@ The original FPSJS-pinned VANILLAJS modules remain unchanged. BlackSector's runt
 
 ## BS-006 adaptation
 The existing attributed Combat3D local adaptation adds one atomic validated `setSolids` operation for latched gates. The original donor file, FPSJS floor and all numeric capacity limits remain unchanged. `vendor/lock.json` updates the adaptation SHA-256. All new generator, gate, map and architectural code is original BlackSector code. No new third-party dependencies.
+
+## BS-007A — Asset Foundry
+Two unmodified MIT-licensed addon files from the existing Three.js r180 commit are included only in the standalone Foundry: GLTFLoader and BufferGeometryUtils. Exact destination Git blob identity matches the upstream file; raw SHA-256 is in the existing vendor lock. The browser import map resolves `three` to the existing pinned module. No second engine, decoder, CDN or bundler. The uploaded model catalogue records only names, hashes and metadata; no model bytes or texture derivatives are committed. The catalogue is not a redistribution approval. In particular, Pixabay content requires separate permission/terms review before publishing standalone downloadable assets. No third-party asset is admitted to gameplay.

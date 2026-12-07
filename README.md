@@ -33,6 +33,10 @@ Open http://127.0.0.1:8000/ in a WebGL2 browser. Choose Legacy (6 rooms, default
 
 Run `bun test ./tests` with a locally authorised Bun version and record `bun --version`. This candidate is not yet a qualified release.
 
+## Asset Foundry (standalone tooling)
+
+Open [Asset Foundry](foundry/) after starting the same local HTTP server. Choose a local static GLB or the original fixture, inspect budgets, rotate the model, and export a SHA-256 report. No third-party model is shipped and no gameplay code consumes Foundry output. See [BS-007A](docs/missions/BS-007A.md) for offline Blender optimisation and qualification.
+
 ## Development documents
 
 | Document | Purpose |

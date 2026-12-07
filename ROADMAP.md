@@ -12,6 +12,7 @@
 | BS-005 — The Industrial Complex | v0.5.0 | Distinct floors, ceilings, room architecture, environmental modules and weapon finishes (PR #7) |
 | BS-006 — Generation II | v0.6.0 | Larger complete facilities, branching routes, doors, architectural landmarks and automap |
 | BS-007 — Sonic Assault | v0.7.0 | Positional audio, footsteps, machinery ambience and original industrial music |
+| BS-007A — Asset Foundry | tooling | Local GLB inspection, optimisation, provenance and model preview; no gameplay change |
 | BS-008 — The Combat Experience | v0.8.0 | Further weapon detail, enemy destruction, animation and balancing |
 | BS-009 — Playability First | v0.9.0 | Performance, controller/touch alternatives, accessibility, offline packaging and native GPU qualification |
 | BS-010 — BlackSector | v1.0.0 | Owner-approved standalone procedural FPS |
@@ -24,7 +25,7 @@ PR 2 starts with a fixed, polished combat-room fixture, then uses the same scene
 
 BS-002 builds on that exact playable baseline. See [BS-002](docs/missions/BS-002.md). Do not import all four weapons before one feels good.
 
-Each subsequent PR must preserve the prior playable loop, pass targeted technical gates and receive explicit owner playability acceptance for the exact current baseline commit and package SHA-256 before the next implementation milestone, and for the exact candidate before release (see docs/PLAYABILITY.md). Fix failures instead of masking them with new features. Later milestones may be reordered or removed by the owner. No automatic tagging.
+Each subsequent PR must preserve the prior playable loop, pass targeted technical gates and receive explicit owner playability acceptance for the exact current baseline commit and package SHA-256 before the next implementation milestone, and for the exact candidate before release (see docs/PLAYABILITY.md). Fix failures instead of masking them with new features. Later milestones may be reordered or removed by the owner. Owner explicitly requested standalone BS-007A ahead of Sonic Assault; this is a tooling-only candidate and does not enable Generation II, admit new gameplay assets, or satisfy the pending gameplay acceptance gate. No automatic tagging.
 
 ## Release definition
 
