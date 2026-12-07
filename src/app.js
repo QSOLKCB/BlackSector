@@ -22,7 +22,7 @@ function drawMetrics(elapsed){
  if(!paused&&elapsed>0&&Number.isFinite(elapsed)){frameSamples.push(elapsed);if(frameSamples.length>180)frameSamples.shift();}
  if(++framesSinceReport<15&&el.textContent)return;framesSinceReport=0;
  const m=view.metrics,s=frameSummary(frameSamples);
- el.textContent=m.profile.toUpperCase()+" · "+m.width+"×"+m.height+" · "+m.calls+" draws · "+m.triangles+" tris · "+(m.activeBloom?"HDR bloom":m.hdrAvailable?"no bloom":"HDR unavailable")+(s?" · frame ms p50/p95/p99 "+[s.p50,s.p95,s.p99].map(n=>n.toFixed(1)).join("/"):" · paused / no samples");
+ el.textContent=m.profile.toUpperCase()+" · "+m.width+"×"+m.height+" · "+m.calls+" draws · "+m.triangles+" tris · "+(m.activeBloom?"HDR bloom":m.hdrStatus==="fallback"?"HDR fallback: "+m.hdrReason:m.hdrStatus==="unsupported"?"HDR unavailable":"no bloom")+(s?" · frame ms p50/p95/p99 "+[s.p50,s.p95,s.p99].map(n=>n.toFixed(1)).join("/"):" · paused / no samples");
 }
 function beep(freq,duration,volume=.035,type="triangle"){
  if(!audio||audio.state!=="running")return;
@@ -45,8 +45,8 @@ function start(fixture){
   if(!result.ok)throw Error("Generation exhausted. Choose another seed or the training room.");
   const next=new Session(result.level,recipe);view?.dispose();view=null;run=null;
   view=new View(canvas,next,$("quality").value);run=next;resetMetrics();controls.reset(0);$("hud").hidden=false;
-  view.render(run.snapshot(),settings());pause("Sector ready. Click Resume to capture the mouse.");
- }catch(e){pause(String(e.message));}
+  view.render(run.snapshot(),settings());pause(view.metrics.hdrStatus==="fallback"?"HDR unavailable; direct rendering active. Click Resume.":"Sector ready. Click Resume to capture the mouse.");
+ }catch(e){if(run&&view)renderFailure(e);else pause(String(e.message));}
 }
 $("start").onclick=()=>start(false);$("fixture").onclick=()=>start(true);$("resume").onclick=()=>capture(false);
 canvas.addEventListener("mousedown",e=>{if(document.pointerLockElement!==canvas){if(e.button===0)capture(true);return;}controls.down(e.button);});
@@ -72,7 +72,13 @@ function drawHud(s){
  const strip=$("weaponStrip");if(!strip.children.length)for(const name of ["1 AR-09","2 HX-12","3 VX-7","4 SR-4"]){const el=document.createElement("span");el.textContent=name;strip.append(el);}
  Array.from(strip.children).forEach((el,i)=>el.classList.toggle("active",i===s.presentation.selected));
 }
+function renderFailure(e){
+ const failed=view;view=null;run=null;
+ try{failed?.dispose();}catch(cleanup){console.warn("Graphics cleanup:",cleanup);}
+ $("hud").hidden=true;pause("Graphics error: "+String(e.message??e)+". Start a new sector or choose a lower quality.");
+}
 function frame(now){
+ try{
  const elapsed=now-previous,dt=Math.min(.1,Math.max(0,elapsed/1000));previous=now;
  if(run&&view){
   if(!paused&&run.phase==="running"){
@@ -85,7 +91,7 @@ function frame(now){
   }
   const s=run.snapshot();view.render(s,settings());drawHud(s);drawMetrics(elapsed);
  }
- requestAnimationFrame(frame);
+ }catch(e){renderFailure(e);}finally{requestAnimationFrame(frame);}
 }
 requestAnimationFrame(frame);
 window.addEventListener("pagehide",()=>{view?.dispose();audio?.close().catch(()=>{});});

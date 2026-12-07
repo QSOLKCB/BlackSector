@@ -74,7 +74,14 @@ def main():
                         require(result["glError"] == 0 and result["distinctColors"] > 4, "invalid or blank WebGL frame")
                         require(result["metrics"]["calls"] > 0, "no draw calls")
                         if profile in ("high", "ultra"):
-                            require(result["metrics"]["activeBloom"], "HDR bloom unavailable; enhanced profile not qualified")
+                            metrics = result["metrics"]
+                            if metrics["hdrStatus"] == "ready":
+                                require(metrics["hdrAvailable"] and metrics["activeBloom"], "ready HDR did not render bloom")
+                            elif metrics["hdrStatus"] == "unsupported":
+                                require(not metrics["hdrAvailable"] and not metrics["activeBloom"] and metrics["hdrReason"], "invalid unsupported fallback")
+                            else:
+                                require(metrics["hdrStatus"] == "fallback" and not metrics["activeBloom"] and metrics["hdrReason"], "unreported HDR failure")
+                            result["hdrQualified"] = metrics["activeBloom"]
                         else:
                             require(not result["metrics"]["activeBloom"], "unexpected bloom")
                         state = result.pop("snapshot")

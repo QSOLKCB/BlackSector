@@ -5,6 +5,7 @@ import {dropId} from "../game/hostiles.js";
 import {visualProfile,renderRatio} from "./visual-profile.js";
 import {materialMaps,industrialEnvironment} from "./materials.js";
 import {Bloom} from "./bloom.js";
+import {setupHDR,drawWithFallback} from "./recovery.js";
 import {ImpactFX} from "./impact-fx.js";
 import {createHostileRig,hostileGeometries,updateHostileRig} from "./hostile-view.js";
 const mat=(color,metalness=.3,roughness=.6,extra={})=>new T.MeshStandardMaterial({color,metalness,roughness,...extra});
@@ -20,7 +21,7 @@ export class View{
  constructor(canvas,run,quality="high"){
   this.canvas=canvas;this.geos=new Set();this.mats=new Set();this.textures=new Set();this.profile=visualProfile(quality);this.disposed=false;
   this.lastSize=null;this.metrics={profile:quality,bloom:false,calls:0,triangles:0};
-  this.renderer=new T.WebGLRenderer({canvas,antialias:this.profile.shadow>0&&this.profile.bloom===0,powerPreference:"high-performance"});
+  this.renderer=new T.WebGLRenderer({canvas,antialias:this.profile.shadow>0,powerPreference:"high-performance"});
   try{
    this.renderer.shadowMap.enabled=this.profile.shadow>0;this.renderer.shadowMap.type=T.PCFSoftShadowMap;
    this.renderer.toneMapping=T.ACESFilmicToneMapping;this.renderer.toneMappingExposure=1.25;
@@ -35,12 +36,7 @@ export class View{
     const anisotropy=this.renderer.capabilities.getMaxAnisotropy();
     mats=Object.fromEntries(["wall","floor","ceiling","cover"].map(kind=>[kind,make("#e4e8eb",1,1,materialMaps(kind,this.profile.texture,this.textures,anisotropy))]));
    }
-   const hdr=this.renderer.extensions.has("EXT_color_buffer_float");
-   if(this.profile.bloom>0&&hdr){
-    this.environment=industrialEnvironment(this.renderer);this.scene.environment=this.environment.texture;this.scene.environmentIntensity=.45;
-    this.bloom=new Bloom(this.renderer,this.profile.bloom);this.metrics.bloom=true;
-   }
-   this.metrics.hdrAvailable=hdr;
+   setupHDR(this,()=>new Bloom(this.renderer,this.profile.bloom),()=>industrialEnvironment(this.renderer));
    const dark=make("#21292f",.75,.4),steel=make("#687781",.65,.36),amber=make("#b87832",.3,.45,{emissive:"#ffad55",emissiveIntensity:1.5}),red=make("#d33320",.25,.45,{emissive:"#ff392a",emissiveIntensity:2}),green=make("#328d73",.3,.4,{emissive:"#45ffc2",emissiveIntensity:1.3});
    const box=(pos,size,m,parent=this.scene,shadows=true)=>{
     const g=new T.BoxGeometry(...size),uv=g.attributes.uv;
@@ -140,8 +136,8 @@ export class View{
   for(const [id,m] of this.supplies)m.visible=!s.collected.includes(id);
   this.fx?.update(s);
   this.renderer.info.reset();
-  if(this.bloom&&settings.bloom>0)this.bloom.draw(this.scene,this.camera,settings.bloom);else this.renderer.render(this.scene,this.camera);
-  const info=this.renderer.info;Object.assign(this.metrics,{calls:info.render.calls,triangles:info.render.triangles,width:this.canvas.width,height:this.canvas.height,ratio,activeBloom:!!this.bloom&&settings.bloom>0});
+  drawWithFallback(this,settings);
+  const info=this.renderer.info;Object.assign(this.metrics,{calls:info.render.calls,triangles:info.render.triangles,width:this.canvas.width,height:this.canvas.height,ratio});
  }
  dispose(){if(this.disposed)return;this.disposed=true;this.bloom?.dispose();if(this.scene)this.scene.environment=null;this.environment?.dispose();for(const g of this.geos)g.dispose();for(const m of this.mats)m.dispose();for(const t of this.textures)t.dispose();for(const l of this.lights??[])l.dispose();this.shadow?.dispose();this.key?.dispose();this.flashLight?.dispose();this.renderer?.dispose();}
 }

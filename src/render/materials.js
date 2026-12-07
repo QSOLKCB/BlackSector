@@ -1,11 +1,12 @@
 // SPDX-License-Identifier: Apache-2.0
 import * as T from "../../vendor/three/build/three.module.min.js";
 import {makeMaterialData} from "./material-data.js";
+import {checkTarget} from "./recovery.js";
 export function materialMaps(kind,size,owned,anisotropy){
  const data=makeMaterialData(kind,size);
  const texture=(bytes,srgb=false)=>{
   const t=new T.DataTexture(bytes,size,size,T.RGBAFormat,T.UnsignedByteType);
-  t.colorSpace=srgb?T.SRGBColorSpace:T.NoColorSpace;
+  t.colorSpace=srgb?T.SRGBColorSpace:T.NoColorSpace;t.channel=0;
   t.wrapS=t.wrapT=T.RepeatWrapping;t.magFilter=T.LinearFilter;t.minFilter=T.LinearMipmapLinearFilter;t.generateMipmaps=true;
   t.anisotropy=Math.min(8,anisotropy);t.needsUpdate=true;owned.add(t);return t;
  };
@@ -25,6 +26,21 @@ export function industrialEnvironment(renderer){
  const source=new T.DataTexture(data,w,h,T.RGBAFormat,T.FloatType);
  source.mapping=T.EquirectangularReflectionMapping;source.colorSpace=T.LinearSRGBColorSpace;
  source.minFilter=source.magFilter=T.NearestFilter;source.needsUpdate=true;
- const pmrem=new T.PMREMGenerator(renderer);
- try{return pmrem.fromEquirectangular(source);}finally{source.dispose();pmrem.dispose();}
+ // r180's _allocateTargets returns the output before any render pass. Capture
+ // ownership so a failed generation cannot strand the output target.
+ let output=null,pmrem=null,success=false;
+ const previous=renderer.getRenderTarget(),face=renderer.getActiveCubeFace(),mip=renderer.getActiveMipmapLevel(),xr=renderer.xr.enabled;
+ class OwnedPMREM extends T.PMREMGenerator{
+  _allocateTargets(){output=super._allocateTargets();checkTarget(renderer,output);return output;}
+ }
+ try{
+  pmrem=new OwnedPMREM(renderer);
+  output=pmrem.fromEquirectangular(source);
+  checkTarget(renderer,output);
+  success=true;return output;
+ }finally{
+  renderer.xr.enabled=xr;renderer.setRenderTarget(previous,face,mip);
+  if(!success)output?.dispose();
+  source.dispose();pmrem?.dispose();
+ }
 }

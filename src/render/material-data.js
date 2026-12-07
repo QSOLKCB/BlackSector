@@ -11,16 +11,18 @@ export function makeMaterialData(kind,size=256){
  const floor=kind==="floor";
  for(let y=0;y<size;y++)for(let x=0;x<size;x++){
   const u=(x+.5)/size,v=(y+.5)/size,edge=Math.min(u,v,1-u,1-v);
-  const grain=noise(x,y,seed)-.5,brush=noise(x,y>>2,seed+19)-.5;
+  // Fade stochastic detail to a uniform recessed border on both axes.
+  const detail=clamp((edge-.025)/.035,0,1);
+  const grain=(noise(x,y,seed)-.5)*detail,brush=(noise(x,y>>2,seed+19)-.5)*detail;
   const groove=edge<.022,bevel=clamp((edge-.022)/.025,0,1);
   let bolt=0,rim=0;
   for(const cx of [.082,.918])for(const cy of [.082,.918]){
    const d=Math.hypot(u-cx,v-cy);if(d<.019)bolt=1;else if(d<.027)rim=1;
   }
-  const scratch=noise(x>>2,y,seed+43)>.995?9:0;
+  const scratch=noise(x>>2,y,seed+43)>.995?9*detail:0;
   const wear=grain*14+brush*9+scratch;
   const tone=groove?-34:bevel<1?(-18+bevel*35):0;
-  const stripe=kind==="cover"&&v>.84&&v<.91?(Math.floor((u+v)*9)%2?18:-14):0;
+  const stripe=kind==="cover"&&v>.84&&v<.91?(Math.floor((u+v)*10)%2?18:-14)*detail:0;
   const i=y*size+x,j=i*4;
   height[i]=groove?0:bevel*.65+grain*.065+brush*.025+rim*.19-bolt*.12;
   const shade=tone+wear+stripe-bolt*43+rim*13;
