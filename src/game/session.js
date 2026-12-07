@@ -45,8 +45,8 @@ export class Session{
   const pos=advance("player",move.map(v=>v*3.8*STEP)),enemyCommands=[];
   for(const e of actors.filter(a=>a.team===1)){
    const brain=this.brains.get(e.id),at=positions.get(e.id);
-   const heard=this.lastPlayerShot!==null&&this.lastPlayerShot.tick===s.tick&&distance(at,this.lastPlayerShot.position)<=HEARING_RANGE;
-   const plan=planHostile(brain,{floor:this.world.floor,solids:this.solids,at,player:pos,tick:s.tick,heard,hurt:this.recentDamage.has(e.id)});
+   const heard=this.lastPlayerShot!==null&&this.lastPlayerShot.tick===s.tick&&distance(at,this.lastPlayerShot.position)<=HEARING_RANGE?this.lastPlayerShot.position:null;
+   const plan=planHostile(brain,{floor:this.world.floor,solids:this.solids,at,player:pos,tick:s.tick,heard,hurt:this.recentDamage.has(e.id)?this.lastPlayerShot?.position??null:null});
    const next=advance(e.id,plan.delta);
    const timer=s.weapons.find(w=>w.actor===e.id).timers.find(t=>t.id==="sentinel");
    const origin=xyz(next,1.45),target=xyz(pos,1.25);

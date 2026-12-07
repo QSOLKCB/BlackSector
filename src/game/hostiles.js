@@ -28,18 +28,18 @@ function routeStep(brain,floor,at,target,tick,speed){
    brain.route=floor.route(at,target);brain.routeTarget=[...target];brain.nextPlan=tick+REPLAN_TICKS;
   }
   while(brain.route.length&&dist(at,brain.route[0])<.12)brain.route.shift();
-  // Choose the furthest consecutive clear waypoint, never cut a blocked corner.
-  let found=null;for(const p of brain.route){if(!floor.clear(at,p))break;found=p;}
-  if(!found)return [0,0];goal=found;
+  // Skip obsolete waypoints only when the swept footprint admits the shortcut.
+  let found=-1;for(let i=brain.route.length-1;i>=0;i--){if(floor.clear(at,brain.route[i])){found=i;break;}}
+  if(found<0)return [0,0];goal=brain.route[found];if(found>0)brain.route.splice(0,found);
  }
  const d=dist(at,goal);return d<1e-8?[0,0]:goal.map((v,i)=>(v-at[i])*Math.min(speed*STEP,d)/d);
 }
-export function planHostile(brain,{floor,solids,at,player,tick,heard=false,hurt=false}){
+export function planHostile(brain,{floor,solids,at,player,tick,heard=null,hurt=null}){
  const p=ROLES[brain.role],d=dist(at,player);
  const seen=d<=DISTANCE_LIMIT&&sightClear(solids,at,player);
  const wasAlert=brain.mode==="engage"||brain.mode==="pursue"||brain.mode==="investigate";
  if(seen||heard||hurt){
-  brain.lastSeen=[...player];brain.expires=tick+MEMORY_TICKS;
+  brain.lastSeen=[...(seen?player:hurt??heard)];brain.expires=tick+MEMORY_TICKS;
   if(!wasAlert){brain.readyAt=tick+p.windup;brain.nextPlan=tick;}
  }
  let target=null,fire=false;

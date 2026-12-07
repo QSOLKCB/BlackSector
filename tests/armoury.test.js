@@ -87,10 +87,11 @@ test("empty magazine does not create a shot or damage; reload restores only its 
  const after=run.snapshot();expect(after.timer.ammo).toBe(24);expect(after.timer.reserve).toBe(before.timer.reserve-24);
  expect(after.inventory.slice(1)).toEqual(before.inventory.slice(1));
 });
-test("v2 replay rejects missing recipe and v1 commands instead of inventing defaults",()=>{
+test("v3 replay rejects missing recipe and obsolete commands instead of inventing defaults",()=>{
  const run=new Session(fixedFixture());const record=run.replay();
  expect(()=>verifyReplay({...record,armoury:undefined})).toThrow();
  expect(()=>verifyReplay({...record,format:"blacksector.commands.v1"})).toThrow();
+ expect(()=>verifyReplay({...record,format:"blacksector.commands.v2"})).toThrow();
 });
 
 test("reselecting active weapon preserves automatic fire and pending edge",()=>{
