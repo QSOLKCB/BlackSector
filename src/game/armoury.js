@@ -13,7 +13,7 @@ const raw=[
  profile("signal","SR-4 Signal Rifle",{archetype:"precision",damage:58,headMultiplier:2,range:85,falloff:.95,spread:.002,recoil:.08,interval:.45,reload:1.6,magazine:10,reserve:40},{adsFov:.48,adsSeconds:.18,recoilReturn:.13,flashSeconds:.08},{switchSeconds:.24,spreadKick:.002,spreadRecovery:.1})
 ];
 export const DEFAULT_ARMOURY=validateWeaponFeel({format:"qsol.vanillajs.weapon-feel.v1",version:1,seed:0,profiles:raw});
-export const SENTINEL=defineWeapon3D({...base,id:"sentinel",damage:7,headMultiplier:1,range:16,spread:0,interval:.72,magazine:12,reserve:120,reload:1.8});
+export const SENTINEL=defineWeapon3D({...base,id:"sentinel",damage:7,headMultiplier:1,range:42,spread:0,interval:.72,magazine:12,reserve:120,reload:1.8});
 const sameFields=(a,b)=>Object.keys(a).length===Object.keys(b).length&&Object.keys(b).every(k=>Object.hasOwn(a,k)&&a[k]===b[k]);
 export function admitArmoury(recipe=DEFAULT_ARMOURY){
  const a=validateWeaponFeel(recipe);

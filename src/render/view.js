@@ -1,6 +1,8 @@
 // SPDX-License-Identifier: Apache-2.0
 import * as T from "../../vendor/three/build/three.module.min.js";
 import {MODELS} from "../../assets/armoury.js";
+import {dropId} from "../game/hostiles.js";
+import {createHostileRig,hostileGeometries,updateHostileRig} from "./hostile-view.js";
 const mat=(color,metalness=.3,roughness=.6,extra={})=>new T.MeshStandardMaterial({color,metalness,roughness,...extra});
 function surface(floor){
  const c=document.createElement("canvas");c.width=c.height=128;const g=c.getContext("2d");
@@ -39,25 +41,17 @@ export class View{
    }
    this.shadow=new T.SpotLight("#c7e0ff",45,24,.58,.6,2);this.shadow.position.set(0,.25,-.2);this.shadow.target.position.set(0,0,-8);this.shadow.castShadow=quality==="high";this.shadow.shadow.mapSize.set(1024,1024);this.shadow.shadow.bias=-.0003;this.camera.add(this.shadow,this.shadow.target);
    this.enemies=new Map();
-   // Keep the visible silhouette inside the authoritative upright hit regions.
-   for(const e of run.level.enemies){
-    const group=new T.Group();this.scene.add(group);
-    const armour=make("#56646d",.7,.36),visor=make("#da422a",.35,.35,{emissive:"#ff3821",emissiveIntensity:2});
-    box([0,.94,0],[.48,.83,.34],armour,group);
-    box([0,1.24,.18],[.46,.22,.08],dark,group);
-    box([0,.91,.19],[.25,.29,.055],dark,group);
-    box([0,.94,.225],[.18,.09,.035],visor,group);
-    box([0,1.59,0],[.34,.37,.30],steel,group);
-    box([0,1.60,.165],[.31,.095,.025],visor,group);
-    const legs=[];
-    for(const x of [-.15,.15]){
-     const leg=new T.Group();leg.position.set(x,.55,0);group.add(leg);
-     box([0,-.16,0],[.18,.36,.24],dark,leg);box([0,-.43,.045],[.19,.19,.29],armour,leg);legs.push(leg);
-     box([x,.58,0],[.13,.16,.24],steel,group);
-    }
-    for(const x of [-.27,.27]){box([x,1.14,0],[.10,.25,.24],steel,group);box([x,.87,.025],[.10,.28,.20],dark,group);}
-    const bars=[];for(let n=0;n<4;n++){const light=box([-.15+n*.1,1.31,.225],[.065,.037,.025],visor,group);bars.push(light);}
-    this.enemies.set(e.id,{group,armour,visor,legs,bars,previous:null,moved:0});
+   const rigGeometry=hostileGeometries(this.geos);
+   for(const e of run.roster){
+    const rig=createHostileRig(e.role,rigGeometry,make);this.scene.add(rig.group);this.enemies.set(e.id,rig);
+   }
+   // Preallocate exactly one optional drop mesh per actor; no allocations on death.
+   this.dropMeshes=new Map();
+   for(const e of run.roster){
+    const group=new T.Group();group.visible=false;this.scene.add(group);
+    box([0,.12,0],[.36,.24,.36],dark,group);
+    box([0,.25,0],[.29,.045,.29],e.role==="hunter"?green:amber,group);
+    this.dropMeshes.set(dropId(e.id),group);
    }
    this.supplies=new Map();for(const s of run.level.supplies){const group=new T.Group();group.position.set(s.position[0],0,s.position[1]);this.scene.add(group);box([0,.16,0],[.48,.32,.48],dark,group);box([0,.33,0],[.4,.06,.4],amber,group);this.supplies.set(s.id,group);}
    box([run.level.exit[0],.025,run.level.exit[1]],[1.4,.04,1.4],green);
@@ -109,20 +103,16 @@ export class View{
    for(const flash of w.flashes)flash.visible=s.presentation.flash>0;
   }
   this.flashLight.color.set(active.model.energy);this.flashLight.intensity=s.presentation.flash>0?3:0;
-  for(const e of s.enemies){
-   const m=this.enemies.get(e.id);m.group.visible=e.health>0;m.group.position.set(...e.position);
-   m.group.rotation.y=Math.atan2(s.player.position[0]-e.position[0],s.player.position[2]-e.position[2]);
-   if(m.previous){m.moved+=Math.hypot(e.position[0]-m.previous[0],e.position[2]-m.previous[2])*7;}
-   m.previous=[...e.position];m.legs.forEach((leg,i)=>leg.rotation.x=Math.sin(m.moved+i*Math.PI)*.16);
-   const hit=s.lastHit?.target===e.id&&s.tick-s.lastHit.tick<=9;
-   m.armour.emissive.set(hit?"#ff6030":"#000000");m.armour.emissiveIntensity=hit?1.3:0;
-   m.visor.emissiveIntensity=hit?4:2;
-   m.bars.forEach((bar,i)=>bar.visible=e.health/e.maxHealth>i/4);
+  for(const e of s.enemies)updateHostileRig(this.enemies.get(e.id),e,s);
+  for(const [id,m] of this.dropMeshes){
+   const drop=s.drops.find(p=>p.id===id);
+   m.visible=!!drop&&!s.collected.includes(id);
+   if(drop)m.position.set(drop.position[0],0,drop.position[1]);
   }
   const traces=s.feedback.filter(e=>e.type==="trace"),impacts=s.feedback.filter(e=>e.type==="impact");
   for(let i=0;i<this.traces.length;i++){
    const line=this.traces[i],e=traces[i];line.visible=!!e;
-   if(e){const attr=line.geometry.attributes.position;const d=e.to.map((n,j)=>n-e.from[j]),len=Math.hypot(...d),start=e.from.map((n,j)=>n+d[j]*Math.min(.5/Math.max(len,1e-6),1));attr.setXYZ(0,...start);attr.setXYZ(1,...e.to);attr.needsUpdate=true;line.material.opacity=.65*(1-(s.tick-e.tick)/13);}
+   if(e){const attr=line.geometry.attributes.position;const d=e.to.map((n,j)=>n-e.from[j]),len=Math.hypot(...d),start=e.from.map((n,j)=>n+d[j]*Math.min(.5/Math.max(len,1e-6),1));attr.setXYZ(0,...start);attr.setXYZ(1,...e.to);attr.needsUpdate=true;line.material.color.set(e.source==="player"?"#ffbd69":"#ff4534");line.material.opacity=.65*(1-(s.tick-e.tick)/13);}
    const dot=this.impacts[i],p=impacts[i];dot.visible=!!p;
    if(p){dot.position.set(...p.point);dot.material.color.set(p.part==="wall"?"#ffd188":"#ff4735");dot.material.opacity=1-(s.tick-p.tick)/13;dot.scale.setScalar(1+(s.tick-p.tick)*.12);}
   }

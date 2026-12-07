@@ -52,7 +52,7 @@ document.addEventListener("visibilitychange",()=>{if(document.hidden&&run&&!paus
 canvas.addEventListener("webglcontextlost",e=>{e.preventDefault();pause("Graphics context lost. Start a new sector to retry.");$("resume").hidden=true;});
 function drawHud(s){
  $("health").textContent=Math.ceil(s.player.health);$("ammo").textContent=s.timer.ammo+" / "+s.timer.reserve;
- const left=s.enemies.filter(e=>e.health>0).length;$("objective").textContent=left?left+" HOSTILES REMAIN":"EXTRACT · E";
+ const alive=s.enemies.filter(e=>e.health>0),left=alive.length,alert=alive.filter(e=>e.mode==="engage"||e.mode==="pursue"||e.mode==="investigate").length;$("objective").textContent=left?left+" HOSTILES REMAIN"+(alert?" · "+alert+" ALERT":""):"EXTRACT · E";
  const distance=Math.hypot(s.player.position[0]-run.level.exit[0],s.player.position[2]-run.level.exit[1]);
  $("status").textContent=s.timer.reloadRemaining?"RELOADING":!left&&distance<1.1?"PRESS E TO EXTRACT":s.timer.ammo===0?"EMPTY · R RELOAD":"EXIT "+Math.ceil(distance)+" m";
  $("weaponName").textContent=s.weaponLabel.split(" ")[0];

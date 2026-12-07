@@ -14,7 +14,7 @@ Just you, your weapons, and the darkness.
 
 ## Development status
 
-**Pre-alpha — BS-002 Armoury candidate (unqualified).** Four native weapon models, weapon selection, confirmed-hit effects and tuning build on the BS-001 facility. See [Armoury status](docs/BS-002-STATUS.md). Native browser and exact-package owner qualification remain outstanding.
+**Pre-alpha — BS-003 Hostile Machines candidate (unqualified).** Three machine roles, rounded animated models, distance-aware encounters and finite drops build on the four-weapon Armoury. See [Hostile Machines status](docs/BS-003-STATUS.md). Native browser and exact-package owner qualification remain outstanding.
 
 - Seeded, compact industrial facilities with connected rooms, combat encounters and extraction.
 - Four distinctive fictional weapon designs adapted from Seclusion as true 3D viewmodels.
@@ -45,6 +45,7 @@ Run `bun test ./tests` with a locally authorised Bun version and record `bun --v
 | [Gameplay acceptance](docs/PLAYABILITY.md) | Controls, graphics, playtesting and evidence |
 | [BS-001: First sector](docs/missions/BS-001.md) | First implementation PR specification |
 | [BS-002: Armoury](docs/missions/BS-002.md) | Second implementation PR specification |
+| [BS-003: Hostile Machines](docs/missions/BS-003.md) | Enemy models, encounters and supplies |
 
 ## Technology
 
