@@ -97,11 +97,36 @@ def main():
                           view.dispose();view.dispose();
                           canvas.remove();delete window.visualTest;
                         }""")
+                # Fault-inject one fatal presentation failure into the real app loop.
+                # A recovered menu and new rendered session prove the loop was rescheduled.
+                page.select_option("#quality", "low")
+                page.click("#fixture")
+                page.wait_for_function("document.querySelector('#ammo').textContent.startsWith('24 /')")
+                page.evaluate("""async () => {
+                    const {View}=await import('./src/render/view.js');
+                    const original=View.prototype.render;
+                    View.prototype.render=function(...args){
+                        View.prototype.render=original;
+                        throw Error('injected visual frame failure');
+                    };
+                }""")
+                page.wait_for_function("document.querySelector('#message').textContent.includes('injected visual frame failure')")
+                require(page.locator("#menu").is_visible(), "fatal render failure did not recover menu")
+                require(not page.locator("#resume").is_visible(), "failed session can still resume")
+                page.click("#fixture")
+                page.wait_for_function("document.querySelector('#message').textContent.includes('Sector ready')")
+                page.click("#resume")
+                page.wait_for_function("document.pointerLockElement === document.querySelector('#view')")
+                page.mouse.down()
+                page.mouse.up()
+                page.wait_for_function("document.querySelector('#ammo').textContent.startsWith('23 /')")
+                page.keyboard.press("Escape")
                 require(not errors, f"Browser errors: {errors}")
                 require(not external, f"External requests: {external}")
                 receipt = {"head": subprocess.check_output(["git", "rev-parse", "HEAD"], cwd=ROOT, text=True).strip(),
                            "dirty": subprocess.check_output(["git", "status", "--porcelain"], cwd=ROOT, text=True).strip(),
                            "browser": browser.version, "profiles": rows, "errors": errors, "external": external,
+                           "frameRecovery": True, "hdrQualified": all(row.get("hdrQualified", True) for row in rows),
                            "renderer": "Headless Chromium; no native GPU performance claim"}
                 (args.evidence / "visual-smoke.json").write_text(json.dumps(receipt, indent=2) + "\n")
                 print(json.dumps(receipt))

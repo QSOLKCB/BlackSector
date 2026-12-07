@@ -31,7 +31,11 @@ export function industrialEnvironment(renderer){
  let output=null,pmrem=null,success=false;
  const previous=renderer.getRenderTarget(),face=renderer.getActiveCubeFace(),mip=renderer.getActiveMipmapLevel(),xr=renderer.xr.enabled;
  class OwnedPMREM extends T.PMREMGenerator{
-  _allocateTargets(){output=super._allocateTargets();checkTarget(renderer,output);return output;}
+  _allocateTargets(){
+   output=super._allocateTargets();
+   try{checkTarget(renderer,output);checkTarget(renderer,this._pingPongRenderTarget);return output;}
+   finally{renderer.setRenderTarget(previous,face,mip);}
+  }
  }
  try{
   pmrem=new OwnedPMREM(renderer);
