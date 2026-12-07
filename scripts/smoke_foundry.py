@@ -4,6 +4,7 @@
 import argparse
 from functools import partial
 from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
+import hashlib
 import json
 from pathlib import Path
 import threading
@@ -66,9 +67,14 @@ def main():
                 require(pixels["colors"] > 2 and pixels["error"] == 0, "blank or invalid preview frame")
                 page.locator("#view").screenshot(path=str(args.evidence / "original-fixture.png"))
                 if args.asset:
+                    expected_hash = hashlib.sha256(args.asset.read_bytes()).hexdigest()
                     page.locator("#file").set_input_files(str(args.asset.resolve()))
-                    page.wait_for_function("!document.querySelector('#export').disabled", timeout=120000)
+                    page.wait_for_function("""expected => {
+                        try { return !document.querySelector("#export").disabled && JSON.parse(document.querySelector("#report").textContent).sha256 === expected; }
+                        catch { return false; }
+                    }""", arg=expected_hash, timeout=120000)
                     row = json.loads(page.locator("#report").inner_text())
+                    require(row["sha256"] == expected_hash and row["name"] == args.asset.name, "stale private asset evidence")
                     require(row["disposition"] == "local-preview-only", "unexpected asset admission")
                     rows.append(row)
                     page.locator("#view").screenshot(path=str(args.evidence / "private-model.png"))

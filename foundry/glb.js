@@ -1,6 +1,8 @@
 // SPDX-License-Identifier: Apache-2.0
 // Static, embedded glTF 2.0 subset. Preview admission is not release admission.
-export const PREVIEW=Object.freeze({bytes:48*1024*1024,json:2*1024*1024,triangles:1000000,vertices:1000000,nodes:128,primitives:128,images:8,dimension:4096,pixels:64*1024*1024});
+export const PREVIEW=Object.freeze({bytes:48*1024*1024,json:2*1024*1024,triangles:1000000,vertices:1000000,nodes:128,primitives:128,images:8,dimension:4096,pixels:16*1024*1024,texturePixels:16*1024*1024});
+// Offline inspection can describe larger sources without decoding them.
+const SOURCE_PIXELS=64*1024*1024;
 export const BUDGETS=Object.freeze(Object.fromEntries(Object.entries({
  prop:[2000,512,2],machinery:[8000,1024,4],enemy:[15000,1024,4],elite:[30000,2048,4],landmark:[30000,2048,4]
 }).map(([k,[triangles,dimension,images]])=>[k,Object.freeze({triangles,dimension,images,bytes:8*1024*1024})])));
@@ -43,7 +45,7 @@ export function imageSize(bytes,mime){
  }
  fail("unsupported or malformed image header");
 }
-export function inspectGLB(buffer){
+export function inspectGLB(buffer,{sourceOnly=false,maxTextureSize=PREVIEW.dimension}={}){
  if(!(buffer instanceof ArrayBuffer)||buffer.byteLength<28||buffer.byteLength>PREVIEW.bytes)fail("file size");
  const d=new DataView(buffer),bytes=new Uint8Array(buffer),len=buffer.byteLength;
  if(d.getUint32(0,true)!==0x46546c67||d.getUint32(4,true)!==2||d.getUint32(8,true)!==len)fail("header");
@@ -58,11 +60,14 @@ export function inspectGLB(buffer){
  for(const ext of array(g.extensionsUsed??[],8,"used extensions"))if(!extensions.has(ext)&&ext!=="PTC_onshape_metadata")fail("unsupported extension "+ext);
  const buffers=array(g.buffers,1,"buffers");if(buffers.length!==1||!int(buffers[0].byteLength,1,blen)||blen-buffers[0].byteLength>3)fail("buffer size");
  const views=array(g.bufferViews,256,"views");
- for(const v of views){const o=v.byteOffset??0;if(v.buffer!==0||!int(o,0,blen)||!int(v.byteLength,1,blen-o)||o+v.byteLength>buffers[0].byteLength||v.byteStride!==undefined&&!int(v.byteStride,4,252))fail("buffer view bounds");}
+ for(const v of views){const o=v.byteOffset??0;if(v.buffer!==0||!int(o,0,blen)||!int(v.byteLength,1,blen-o)||o+v.byteLength>buffers[0].byteLength||v.byteStride!==undefined&&(!int(v.byteStride,4,252)||v.byteStride%4!==0))fail("buffer view bounds");}
  const accessors=array(g.accessors,256,"accessors"),components={SCALAR:1,VEC2:2,VEC3:3,VEC4:4},sizes={5120:1,5121:1,5122:2,5123:2,5125:4,5126:4};
  for(const a of accessors){
   const v=index(views,a.bufferView,"accessor view"),width=components[a.type]*sizes[a.componentType],o=a.byteOffset??0,stride=v.byteStride??width;
   if(a.sparse||!width||!int(a.count,1,PREVIEW.triangles*3)||!int(o,0,v.byteLength)||stride<width||o+(a.count-1)*stride+width>v.byteLength)fail("accessor bounds");
+  const component=sizes[a.componentType];
+  if(o%component||((v.byteOffset??0)+o)%component||stride%component||(v.byteStride!==undefined&&Math.ceil((o%stride+width)/stride)*stride>stride))fail("accessor alignment");
+  if(v.byteStride!==undefined&&stride!==width&&Math.floor(o/stride)*stride+a.count*stride>v.byteLength)fail("interleaved accessor bounds");
  }
  const meshes=array(g.meshes,128,"meshes"),nodes=array(g.nodes,PREVIEW.nodes,"nodes"),materials=array(g.materials??[],128,"materials");
  let sourcePrimitives=0,sourceVertices=0,sourceTriangles=0;
@@ -107,12 +112,41 @@ export function inspectGLB(buffer){
   const v=index(views,im.bufferView,"image view"),o=start+(v.byteOffset??0);
   const [width,height]=imageSize(bytes.subarray(o,o+v.byteLength),im.mimeType);
   if(!int(width,1,PREVIEW.dimension)||!int(height,1,PREVIEW.dimension))fail("image dimension");
-  return {width,height,mime:im.mimeType,bytes:v.byteLength};
+  return {width,height,mime:im.mimeType,bytes:v.byteLength,offset:o};
  });
- let pixels=images.reduce((n,i)=>n+i.width*i.height,0);if(pixels>PREVIEW.pixels)fail("decoded pixel budget");
- const textures=array(g.textures??[],32,"textures");
- for(const t of textures)index(images,t.extensions?.EXT_texture_webp?.source??t.source,"texture source");
- return {bytes:len,triangles,vertices,primitives,nodes:nodes.length,images,pixels,rgbaBytes:pixels*4,extensions:g.extensionsUsed??[],generator:typeof g.asset.generator==="string"?g.asset.generator.slice(0,128):null};
+ const pixels=images.reduce((n,i)=>n+i.width*i.height,0);
+ if(pixels>SOURCE_PIXELS)fail("source pixel budget");
+ const textures=array(g.textures??[],32,"textures"),samplers=array(g.samplers??[],32,"samplers");
+ const sizesPerTexture=textures.map(t=>{
+  if(t.sampler!==undefined)index(samplers,t.sampler,"texture sampler");
+  const im=index(images,t.extensions?.EXT_texture_webp?.source??t.source,"texture source");
+  return im.width*im.height;
+ });
+ // Count every texture definition, even shared images/samplers, plus separate
+ // material map assignments (color space and texCoord may create variants).
+ const uses=new Uint32Array(textures.length);
+ const countUse=info=>{
+  if(info===undefined)return;
+  if(!info||!int(info.index,0,textures.length-1)||!int(info.texCoord??0,0,3))fail("material texture reference");
+  uses[info.index]++;
+ };
+ for(const m of materials){
+  const p=m.pbrMetallicRoughness??{},s=m.extensions?.KHR_materials_specular??{};
+  for(const info of [p.baseColorTexture,p.metallicRoughnessTexture,p.metallicRoughnessTexture,m.normalTexture,m.occlusionTexture,m.emissiveTexture,s.specularTexture,s.specularColorTexture])countUse(info);
+ }
+ const texturePixels=sizesPerTexture.reduce((n,p,i)=>n+p*Math.max(1,uses[i]),0);
+ const report={bytes:len,triangles,vertices,primitives,nodes:nodes.length,images,pixels,texturePixels,rgbaBytes:pixels*4,estimatedTextureBytes:Math.ceil(texturePixels*4*4/3),extensions:g.extensionsUsed??[],generator:typeof g.asset.generator==="string"?g.asset.generator.slice(0,128):null};
+ const problems=previewIssues(report,maxTextureSize);
+ if(!sourceOnly&&problems.length)fail(problems.join(", "));
+ return report;
+}
+export function previewIssues(report,maxTextureSize=PREVIEW.dimension){
+ if(!int(maxTextureSize,1,65536))throw RangeError("invalid device texture limit");
+ const issues=[];
+ if(report.pixels>PREVIEW.pixels)issues.push("decoded pixel budget");
+ if(report.texturePixels>PREVIEW.texturePixels)issues.push("instantiated texture pixel budget");
+ if(report.images.some(i=>Math.max(i.width,i.height)>maxTextureSize))issues.push("device texture dimension");
+ return issues;
 }
 export function budgetIssues(report,category){
  if(!Object.hasOwn(BUDGETS,category))throw RangeError("unknown asset category");

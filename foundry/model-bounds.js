@@ -1,10 +1,12 @@
 // SPDX-License-Identifier: Apache-2.0
 import * as T from "../vendor/three/build/three.module.min.js";
+import {resourceScope} from "./preview-resources.js";
+const ownership=new WeakMap();
+export function retainOwnership(root,scope){scope.own(root);ownership.set(root,scope);}
 export function disposeModel(root){
- const geometries=new Set(),materials=new Set(),textures=new Set(),images=new Set();
- root.traverse(o=>{if(o.geometry)geometries.add(o.geometry);for(const m of Array.isArray(o.material)?o.material:o.material?[o.material]:[]){materials.add(m);for(const v of Object.values(m))if(v?.isTexture)textures.add(v);}});
- for(const t of textures){if(t.image?.close)images.add(t.image);t.dispose();}
- for(const i of images)i.close();for(const m of materials)m.dispose();for(const g of geometries)g.dispose();
+ const scope=ownership.get(root);
+ if(scope){ownership.delete(root);scope.dispose();return;}
+ const local=resourceScope();local.own(root);local.dispose();
 }
 export function normaliseModel(root,height=1.8){
  if(!Number.isFinite(height)||height<=0||height>10)throw Error("invalid target height");
