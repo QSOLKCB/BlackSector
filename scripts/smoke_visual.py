@@ -10,6 +10,8 @@ import subprocess
 import threading
 
 ROOT = Path(__file__).resolve().parents[1]
+PROFILES = ("classic", "low", "medium", "high", "ultra")
+SMOKE_MATRIX = tuple((profile, fixture) for fixture in (True, False) for profile in PROFILES)
 
 
 def require(condition, message):
@@ -45,7 +47,7 @@ def main():
 
                 page.route("**/*", route)
                 page.goto(origin + "/")
-                for profile, fixture in [(p, True) for p in ("classic", "low", "medium", "high", "ultra")] + [("classic", False), ("high", False), ("ultra", False)]:
+                for profile, fixture in SMOKE_MATRIX:
                     result = page.evaluate("""async ({profile,fixture}) => {
                         const {View}=await import('./src/render/view.js');
                         const {Session,idle,verifyReplay}=await import('./src/game/session.js');
@@ -67,7 +69,13 @@ def main():
                             colors.add(pixel.slice(0,3).join(','));
                         }
                         const replayEqual=JSON.stringify(verifyReplay(run.replay()))===JSON.stringify(snapshot);
-                        return {profile,fixture,metrics:{...view.metrics},distinctColors:colors.size,glError:gl.getError(),unchanged,replayEqual,snapshot:JSON.stringify(snapshot)};
+                        let surfaces=null;
+                        if(view.industrial){
+                            const {assertRoomFamilies,assertSurfaceMaterials}=await import("./tests/support/industrial-contract.js");
+                            assertRoomFamilies(run.level,view.industrial.plan);
+                            surfaces=assertSurfaceMaterials(view.scene,view.industrial.plan,view.profile.texture);
+                        }
+                        return {profile,fixture,surfaces,metrics:{...view.metrics},distinctColors:colors.size,glError:gl.getError(),unchanged,replayEqual,snapshot:JSON.stringify(snapshot)};
                     }""", {"profile": profile, "fixture": fixture})
                     try:
                         require(result["unchanged"] and result["replayEqual"], "presentation changed simulation")
@@ -78,6 +86,13 @@ def main():
                         if profile != "classic":
                             require(metrics["surfacePatches"] > 0 and metrics["wallPanels"] > 0, "missing industrial surfaces or panels")
                             require(metrics["roomFamilies"] == (1 if fixture else 5), "incorrect room family coverage")
+                            surfaces = result["surfaces"]
+                            require(surfaces["counts"] == {"floor": metrics["surfacePatches"], "ceiling": metrics["surfacePatches"]}, "surface assignment count mismatch")
+                            expected_floors = ["diamond", "tread"] if fixture else ["alloy", "concrete", "diamond", "grating", "resin", "tread"]
+                            expected_ceilings = ["duct", "ribbed"] if fixture else ["clean", "corrugated", "duct", "recessed", "ribbed", "vent"]
+                            require(surfaces["floorKinds"] == expected_floors and surfaces["ceilingKinds"] == expected_ceilings, "assembled material coverage mismatch")
+                        else:
+                            require(result["surfaces"] is None, "unexpected themed surfaces in Classic")
                         if profile in ("high", "ultra"):
                             metrics = result["metrics"]
                             if metrics["hdrStatus"] == "ready":

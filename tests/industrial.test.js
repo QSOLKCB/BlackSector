@@ -5,13 +5,14 @@ import {generateLevel,fixedFixture,canonical} from "../src/generation/level.js";
 import {industrialPlan,industrialMaterial,FAMILIES,FLOOR_KINDS,CEILING_KINDS,INDUSTRIAL_KINDS} from "../src/render/industrial-data.js";
 import {surfacePatchGeometry,installIndustrial,animateIndustrial} from "../src/render/industrial-view.js";
 import {materialMaps} from "../src/render/materials.js";
+import {assertRoomFamilies,assertSurfaceMaterials} from "./support/industrial-contract.js";
 test("1,000 seeded plans cover each cell exactly once and preserve all five room themes",()=>{
  let maximum=0;
  for(let seed=0;seed<1000;seed++){
   const result=generateLevel(seed);if(!result.ok)throw Error("generator exhausted "+seed);
   const l=result.level,before=canonical(l),p=industrialPlan(l),again=industrialPlan(l);
   if(canonical(p)!==canonical(again)||canonical(l)!==before)throw Error("unstable or mutated plan "+seed);
-  if(new Set(p.rooms.map(r=>r.family)).size!==5)throw Error("missing family "+seed);
+  assertRoomFamilies(l,p);
   const cells=new Array(p.width*p.height).fill(null);
   for(const a of p.patches){
    if(a.x<0||a.z<0||a.x+a.w>p.width||a.z+a.h>p.height||a.w<=0||a.h<=0)throw Error("patch bounds");
@@ -93,6 +94,16 @@ test("themed assembly creates bounded resources and no new floor-standing obstac
    };
    try{
     const state=installIndustrial(view,{level,world:{boxes:level.solids}},make,box);
+    assertRoomFamilies(level,state.plan);
+    const surfaces=assertSurfaceMaterials(scene,state.plan,128);
+    expect(surfaces.floorKinds.length).toBe(level.kind==="fixture"?2:6);
+    expect(surfaces.ceilingKinds.length).toBe(level.kind==="fixture"?2:6);
+    // Mutate actual assembled material references, without changing plan or counts.
+    const meshes=scene.children.filter(o=>o.userData.industrialKind==="surface");
+    const originals=meshes.map(o=>o.material);
+    try{for(const mesh of meshes)mesh.material=originals[0];
+     expect(()=>assertSurfaceMaterials(scene,state.plan,128)).toThrow("surface material mismatch");
+    }finally{meshes.forEach((o,i)=>{o.material=originals[i];});}
     expect(state.textureFamilies).toBe(level.kind==="fixture"?4:12);
     expect(view.textures.size<=60&&view.geos.size<=180&&view.mats.size<=60).toBe(true);
     expect(scene.children.filter(o=>o.userData.industrialKind==="surface").length).toBe(state.plan.patches.length*2);
@@ -111,4 +122,13 @@ test("themed assembly creates bounded resources and no new floor-standing obstac
    }finally{for(const g of view.geos)g.dispose();for(const m of view.mats)m.dispose();for(const t of view.textures)t.dispose();}
   }
  }finally{if(original)Object.defineProperty(globalThis,"document",original);else delete globalThis.document;}
+});
+
+test("five-family count alone cannot hide missing control or swapped room roles",()=>{
+ const level=generateLevel(2096).level,plan=industrialPlan(level);
+ const wrong={...plan,rooms:plan.rooms.map(r=>r.family==="control"?{...r,family:"corridor"}:r)};
+ expect(new Set(wrong.rooms.map(r=>r.family)).size).toBe(5);
+ expect(()=>assertRoomFamilies(level,wrong)).toThrow("incorrect room family set");
+ const swapped={...plan,rooms:plan.rooms.map(r=>r.family==="control"?{...r,family:"cargo"}:r.family==="cargo"?{...r,family:"control"}:r)};
+ expect(()=>assertRoomFamilies(level,swapped)).toThrow("incorrect room role family");
 });
