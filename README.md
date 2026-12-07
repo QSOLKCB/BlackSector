@@ -14,7 +14,7 @@ Just you, your weapons, and the darkness.
 
 ## Development status
 
-**Pre-alpha — BS-005 Industrial Complex candidate (unqualified).** Six floor and ceiling material families, themed room architecture, original machinery details, signage and textured weapons extend the existing procedural facilities. See [Industrial Complex status](docs/BS-005-STATUS.md). Native browser and exact-package owner qualification remain outstanding.
+**Pre-alpha — BS-006 Generation II candidate (unqualified).** Twelve-room facilities, branching routes, physical equipment, security gates and automap build on the Industrial Complex. See [Generation II status](docs/BS-006-STATUS.md). Native browser and exact-package owner qualification remain outstanding.
 
 - Seeded, compact industrial facilities with connected rooms, combat encounters and extraction.
 - Four distinctive fictional weapon designs adapted from Seclusion as true 3D viewmodels.
@@ -29,7 +29,7 @@ uv run --no-project python scripts/verify_vendor.py
 uv run --no-project python -m http.server --bind 127.0.0.1 8000
 ```
 
-Open http://127.0.0.1:8000/ in a WebGL2 browser. Choose Training room or a seed, then Resume to capture the mouse. WASD, mouse, LMB fire, RMB ADS, 1–4 / mouse wheel select, R reload, E extract, Escape pause. Clear the hostiles before extracting. Exposure, headlight and bloom sliders are presentation-only. Enable Frame statistics to inspect frame intervals and draw counts. Compare Classic against High or Ultra; HDR availability is hardware-dependent. Weapon tuning is validated and applied only to a newly started session; export the recipe from the menu. Select quality before starting a new session.
+Open http://127.0.0.1:8000/ in a WebGL2 browser. Choose Complex (12 rooms, default), Legacy (6 rooms) or Training room, then Resume to capture the mouse. Security gates open on approach and remain open. Press M while captured to toggle the automap. WASD, mouse, LMB fire, RMB ADS, 1–4 / mouse wheel select, R reload, E extract, Escape pause. Clear the hostiles before extracting. Exposure, headlight and bloom sliders are presentation-only. Enable Frame statistics to inspect frame intervals and draw counts. Compare Classic against High or Ultra; HDR availability is hardware-dependent. Weapon tuning is validated and applied only to a newly started session; export the recipe from the menu. Select quality before starting a new session.
 
 Run `bun test ./tests` with a locally authorised Bun version and record `bun --version`. This candidate is not yet a qualified release.
 
@@ -48,6 +48,7 @@ Run `bun test ./tests` with a locally authorised Bun version and record `bun --v
 | [BS-003: Hostile Machines](docs/missions/BS-003.md) | Enemy models, encounters and supplies |
 | [BS-004: Visual Overdrive](docs/missions/BS-004.md) | Material, lighting and quality profiles |
 | [BS-005: Industrial Complex](docs/missions/BS-005.md) | Room-specific architecture and materials |
+| [BS-006: Generation II](docs/missions/BS-006.md) | Larger facilities, doors, equipment and automap |
 
 ## Technology
 

@@ -41,3 +41,6 @@ The vendor lock records Three.js r180 native WebGL/core modules and MIT licence,
 
 ## BS-002 adaptations
 The original FPSJS-pinned VANILLAJS modules remain unchanged. BlackSector's runtime uses the attributed local adaptations in `src/game/engine/` as its sole combat/weapon-feel authority, extending the definition bound to five (four player profiles plus sentinel) and the feel bound to four. Selected-ammo pickup avoids silently crediting every timer. The vendor lock binds the source and adapted bytes. `assets/armoury.js` extracts the remaining three Seclusion casing recipes from the same pinned presentation source; original service recipe is retained. No donor repo was modified.
+
+## BS-006 adaptation
+The existing attributed Combat3D local adaptation adds one atomic validated `setSolids` operation for latched gates. The original donor file, FPSJS floor and all numeric capacity limits remain unchanged. `vendor/lock.json` updates the adaptation SHA-256. All new generator, gate, map and architectural code is original BlackSector code. No new third-party dependencies.

@@ -1,0 +1,98 @@
+{
+  "format": "blacksector.generation-ii-source-check.v1",
+  "baseline": "af17c3506bd7649b242f0ffd8f5e035ce6615dcc",
+  "checks": [
+    {
+      "testedHead": "1fe0286e4e37b38330a3a6413d1141431636b2a9",
+      "corpus": {
+        "attempted": 1000,
+        "success": 1000,
+        "retries": 0,
+        "failures": 0,
+        "fallbacks": 0,
+        "minClosedSolids": 63,
+        "maxClosedSolids": 77,
+        "minEdges": 13,
+        "maxEdges": 15,
+        "minOpenCells": 1184,
+        "maxOpenCells": 1554
+      }
+    },
+    {
+      "testedHead": "ec52f34df0cee1e772ea18c646cc59558fbd6572",
+      "compiled": {
+        "attempted": 66,
+        "failed": 0,
+        "gates": 264
+      },
+      "playthroughs": [
+        {
+          "seed": 2096,
+          "phase": "extracted",
+          "tick": 2674,
+          "health": 60.23478498176842,
+          "remaining": 0,
+          "gateEvents": 2,
+          "shots": 13,
+          "replay": true
+        },
+        {
+          "seed": 0,
+          "phase": "extracted",
+          "tick": 3024,
+          "health": 100,
+          "remaining": 0,
+          "gateEvents": 3,
+          "shots": 13,
+          "replay": true
+        }
+      ]
+    },
+    {
+      "testedHead": "d7762486fdcdb89572ff8fc07b248a02ce45844a",
+      "passed": 7,
+      "failed": 0,
+      "compiled": {
+        "attempted": 1000,
+        "success": 1000,
+        "gates": 4000,
+        "maxClosedSolids": 77
+      },
+      "commandOnlyExtractionSeeds": [
+        2096,
+        0
+      ]
+    },
+    {
+      "testedHead": "dbbccf4491d070d8624744ecfe7b52a854518614",
+      "passed": 8,
+      "failed": 0,
+      "newCases": 2,
+      "legacyIndustrialCases": 6,
+      "threeRevision": "180",
+      "assembly": [
+        {
+          "seed": 0,
+          "rootObjects": 248,
+          "textures": 56,
+          "geometries": 175,
+          "materials": 36
+        },
+        {
+          "seed": 2096,
+          "rootObjects": 241,
+          "textures": 56,
+          "geometries": 170,
+          "materials": 36
+        }
+      ]
+    }
+  ],
+  "runner": "isolated V8 transformed source loader, assertion, JSON clone, TextEncoder and AbortController shims, stub Canvas; actual pinned FPSJS/Combat3D and Three.js CPU objects; exact V8 version unavailable",
+  "limitations": [
+    "No native Bun or browser WebGL execution",
+    "Not the entire existing regression suite",
+    "Automated driver has test access to map and actors; no human playability claim",
+    "No GPU performance or exact-package owner PASS"
+  ]
+}
