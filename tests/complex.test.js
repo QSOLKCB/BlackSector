@@ -10,6 +10,7 @@ import {DEFAULT_ARMOURY} from "../src/game/armoury.js";
 import {raycast} from "../vendor/fpsjs/vendor/vanillajs/modules/collision/index.js";
 import {mapData} from "../src/render/automap.js";
 import {playComplex} from "./support/complex-playthrough.js";
+import {COMPLEX_ENABLED,requireComplexApproval} from "../src/game/milestone.js";
 const level=seed=>{const result=generateComplex(seed);if(!result.ok)throw Error("generation exhausted "+seed);return result.level;};
 function sides(g){const a=[g.center[0],g.center[2]],b=[...a],axis=g.size[0]===.2?0:1;a[axis]-=1;b[axis]+=1;return [a,b];}
 const xyz=(p,y=0)=>[p[0],y,p[1]];
@@ -63,14 +64,46 @@ test("nearby gate opens once in a real session; cancellation suppresses opening"
  expect(run.step(idle()).events.some(e=>e.type==="gate-open"&&e.id===g.id)).toBe(false);
  expect(nearbyGates(l.doors,new Set([g.id]),a).some(d=>d.id===g.id)).toBe(false);
 });
-test("map derives canonical solid footprint, room themes and door identity without exposing enemies",()=>{
- const l=level(2096),before=canonical(l),map=mapData(l);
- expect(map.cells.length).toBe(64*48);expect(map.rooms.length).toBe(12);
- expect([...new Set(map.rooms.map(r=>r.family))].sort()).toEqual(["cargo","control","laboratory","machine","reactor"]);
- expect(map.doors.map(d=>d.id)).toEqual(l.doors.map(d=>d.id));
- expect(Object.hasOwn(map,"enemies")).toBe(false);
- for(const e of l.equipment){const b=l.solids[e.solidIndex];expect(map.cells[Math.floor(b.center[2])*64+Math.floor(b.center[0])]).toBe(2);}
- expect(canonical(l)).toBe(before);
+// Independent cell-centre classifier, not the map's rectangle rasterizer.
+function expectedMapCells(l){
+ const {width,height}=l.grid;
+ return Array.from({length:width*height},(_,i)=>{
+  const x=i%width+.5,z=Math.floor(i/width)+.5;
+  const hits=l.solids.filter(b=>(b.material==="wall"||b.material==="cover")&&
+    Math.abs(x-b.center[0])<b.size[0]/2&&Math.abs(z-b.center[2])<b.size[2]/2);
+  if(hits.length>1)throw Error("ambiguous solid footprint");
+  return hits.length?(hits[0].material==="wall"?1:2):0;
+ });
+}
+function assertMapCells(l,cells){
+ const expected=expectedMapCells(l);
+ if(cells.length!==expected.length)throw Error("map footprint length mismatch");
+ for(let i=0;i<expected.length;i++)if(cells[i]!==expected[i])throw Error("map footprint mismatch at cell "+i);
+}
+test("map derives every canonical wall, cover and open cell, room themes and door identity without enemies",()=>{
+ for(const l of [fixedFixture(),generateLevel(2096).level,...[0,1,2096,4294967295].map(level)]){
+  const before=canonical(l),map=mapData(l);
+  expect(map.width).toBe(l.grid.width);expect(map.height).toBe(l.grid.height);expect(map.rooms.length).toBe(l.rooms.length);
+  assertMapCells(l,map.cells);
+  expect(map.doors.map(d=>d.id)).toEqual((l.doors??[]).map(d=>d.id));
+  expect(Object.hasOwn(map,"enemies")).toBe(false);
+  if(l.kind!=="fixture")expect([...new Set(map.rooms.map(r=>r.family))].sort()).toEqual(["cargo","control","laboratory","machine","reactor"]);
+  expect(canonical(l)).toBe(before);
+ }
+});
+test("map oracle rejects missing walls, missing noncentral cover and spurious obstacles",()=>{
+ const l=level(2096),cells=mapData(l).cells;
+ const centres=new Set(l.equipment.map(e=>{const b=l.solids[e.solidIndex];return Math.floor(b.center[2])*l.grid.width+Math.floor(b.center[0]);}));
+ const wall=cells.findIndex(v=>v===1),cover=cells.findIndex((v,i)=>v===2&&!centres.has(i)),open=cells.findIndex(v=>v===0);
+ expect(wall>=0&&cover>=0&&open>=0).toBe(true);
+ for(const [i,value] of [[wall,0],[cover,0],[open,1]]){
+  const corrupted=cells.slice();corrupted[i]=value;
+  expect(()=>assertMapCells(l,corrupted)).toThrow("map footprint mismatch");
+ }
+});
+test("unqualified Generation II cannot be enabled through the normal layout selection",()=>{
+ expect(COMPLEX_ENABLED).toBe(false);
+ expect(()=>requireComplexApproval()).toThrow("owner acceptance pending");
 });
 test("legacy generator, training and v3 replay remain compatible; v2 requires v4",()=>{
  for(const l of [fixedFixture(),generateLevel(2096).level]){

@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: Apache-2.0
 import {generateLevel,fixedFixture} from "./generation/level.js";
 import {generateComplex} from "./generation/complex.js";
+import {COMPLEX_ENABLED,requireComplexApproval} from "./game/milestone.js";
 import {Automap} from "./render/automap.js";
 import {Session} from "./game/session.js";
 import {DEFAULT_ARMOURY,tuneArmoury,serializeArmoury} from "./game/armoury.js";
@@ -39,6 +40,10 @@ function pause(message){
  if(document.pointerLockElement===canvas)document.exitPointerLock();
 }
 function capture(suppressButton=false){if(!run||run.phase!=="running")return;controls.capture();if(!suppressButton)controls.up(0);audioStart();try{const result=canvas.requestPointerLock();result?.catch?.(()=>pause("Pointer lock denied; click Resume to retry."));}catch{pause("Pointer lock unavailable.");}}
+const complexOption=$("layout").querySelector('option[value="complex"]');
+complexOption.disabled=!COMPLEX_ENABLED;
+$("layout").value=COMPLEX_ENABLED?"complex":"legacy";
+if(!COMPLEX_ENABLED)complexOption.textContent="Complex (12 rooms) — qualification pending";
 let automap=null,mapVisible=true;
 function toggleMap(){mapVisible=!mapVisible;$("automap").hidden=!mapVisible;}
 function start(fixture){
@@ -46,7 +51,10 @@ function start(fixture){
  let replacing=false;
  try{
   const seedText=$("seed").value;if(!fixture&&!/^\d+$/.test(seedText))throw Error("Enter a valid unsigned integer seed.");
-  const result=fixture?{ok:true,level:fixedFixture()}:$("layout").value==="legacy"?generateLevel(Number(seedText)):generateComplex(Number(seedText));
+  const layout=$("layout").value;
+  if(!fixture&&layout==="complex")requireComplexApproval();
+  if(!fixture&&!["legacy","complex"].includes(layout))throw Error("Unknown facility layout.");
+  const result=fixture?{ok:true,level:fixedFixture()}:layout==="legacy"?generateLevel(Number(seedText)):generateComplex(Number(seedText));
   if(!result.ok)throw Error("Generation exhausted. Choose another seed or the training room.");
   const next=new Session(result.level,recipe);replacing=true;view?.dispose();view=null;run=null;
   view=new View(canvas,next,$("quality").value);run=next;automap=new Automap($("automap"),next.level);$("automap").hidden=!mapVisible;resetMetrics();controls.reset(0);$("hud").hidden=false;
