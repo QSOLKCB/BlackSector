@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: Apache-2.0
-// BlackSector adaptation of FPSJS-pinned VANILLAJS v3.5.0: five definitions and selected-ammo pickup. Original retained in vendor/fpsjs.
+// BlackSector adaptation of FPSJS-pinned VANILLAJS v3.5.0: five definitions, selected-ammo pickup and validated solid replacement. Original retained in vendor/fpsjs.
 // Experimental Float64 combat, metres, +Y up / -Z forward. No motion or game rules.
 import {aabb,raycast} from '../../../vendor/fpsjs/vendor/vanillajs/modules/collision/index.js';
 import {ProjectileSystem} from '../../../vendor/fpsjs/vendor/vanillajs/modules/projectiles/index.js';
@@ -67,6 +67,8 @@ export class Combat3D {
   snapshot(){return {tick:this.#tick,serial:this.#serial,actors:copy([...this.#actors.values()]),projectiles:this.#shots.snapshots(),weapons:[...this.#actors.keys()].map(id=>({actor:id,selected:this.#selected.get(id),held:this.#held.get(id),timers:[...this.#timers.get(id)].map(([id,t])=>({id,...t.snapshot()}))}))};}
   actor(id){const a=this.#actors.get(id);if(!a)throw new RangeError('unknown actor');return copy(a);}
   cancelTriggers(){for(const id of this.#held.keys())this.#held.set(id,false);}
+  // Replace the complete bounded geometry atomically before a simulation tick.
+  setSolids(solids){this.#solids=geometry(solids);}
   setPoses(poses){
     const rows=fpsList(poses,16).map(p=>{fpsRecord(p,['id','position','height']);if(!this.#actors.has(p.id))throw new RangeError('unknown actor');return {id:p.id,position:fpsVector(p.position),height:fpsNumber(p.height,1,2)};});
     if(new Set(rows.map(p=>p.id)).size!==rows.length)throw new RangeError('duplicate pose');for(const p of rows)Object.assign(this.#actors.get(p.id),p);

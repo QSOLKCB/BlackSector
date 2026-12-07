@@ -12,7 +12,7 @@ const combatFamilies=["machine","reactor","laboratory"];
 const preferences={"machine-hall":"machine",reactor:"reactor",storage:"laboratory"};
 export function industrialPlan(level){
  const {width,height}=level.grid;
- if(!Number.isInteger(width)||!Number.isInteger(height)||width<1||height<1||width>64||height>64||level.rooms.length>8)throw RangeError("industrial plan bounds");
+ if(!Number.isInteger(width)||!Number.isInteger(height)||width<1||height<1||width>64||height>64||level.rooms.length>12)throw RangeError("industrial plan bounds");
  const available=[...combatFamilies],rooms=level.rooms.map((room,index)=>{
   let family;
   if(room.role==="fixture")family="machine";

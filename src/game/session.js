@@ -1,5 +1,7 @@
 // SPDX-License-Identifier: Apache-2.0
 import {compileLevel} from "../generation/world.js";
+import {COMPLEX_FORMAT} from "../generation/complex.js";
+import {collisionForGates,nearbyGates} from "./gates.js";
 import {Combat3D} from "./engine/combat3d.js";
 import {WeaponFeel} from "./engine/weapon-feel.js";
 import {admitArmoury,SENTINEL} from "./armoury.js";
@@ -20,15 +22,17 @@ export class Session{
  constructor(level,recipe){
   this.armoury=admitArmoury(recipe);
   this.world=compileLevel(level);this.level=structuredClone(level);
+  this.staticWorld=this.world;this.gates=this.level.doors??[];this.opened=new Set();
   this.roster=hostileRoster(level);this.brains=new Map(this.roster.map(e=>[e.id,createBrain(e)]));
   this.solids=this.world.boxes.map((b,i)=>({id:"box-"+i,box:{min:[...b.min],max:[...b.max]},material:"stone"}));
+  if(this.gates.length){const collision=collisionForGates(this.staticWorld,this.gates,this.opened);this.world={...this.staticWorld,floor:collision.floor};this.solids=collision.solids;}
   this.drops=[];this.lastPlayerShot=null;this.recentDamage=new Set();
   this.combat=new Combat3D({actors:[{id:"player",team:0,position:xyz(level.spawn),health:100,armour:0},...this.roster.map(e=>({id:e.id,team:1,position:xyz(e.position),health:ROLES[e.role].health,armour:0}))],weapons:[...this.armoury.profiles.map(p=>p.weapon),SENTINEL],solids:this.solids});
   this.feel=new WeaponFeel({...this.armoury,seed:level.acceptedSeed});
   const target=level.enemies[0].position;this.feel.setAim(Math.atan2(level.spawn[0]-target[0],level.spawn[1]-target[1]),0);
   this.phase="running";this.collected=new Set();this.events=[];this.commands=[];this.feedback=[];this.lastHit=null;this.lastKill=null;this.lastDryTick=-DRY_FIRE_TICKS;
  }
- snapshot(){const s=this.combat.snapshot();return {phase:this.phase,tick:s.tick,player:s.actors.find(a=>a.id==="player"),enemies:s.actors.filter(a=>a.team===1).map(a=>({...a,role:this.brains.get(a.id).role,mode:a.health>0?this.brains.get(a.id).mode:"disabled",alert:a.health>0&&this.brains.get(a.id).mode==="engage"&&s.tick<this.brains.get(a.id).readyAt&&this.brains.get(a.id).readyAt-s.tick<=12})),drops:structuredClone(this.drops),timer:s.weapons.find(w=>w.actor==="player").timers.find(t=>t.id===this.feel.profile().id),inventory:s.weapons.find(w=>w.actor==="player").timers.filter(t=>t.id!=="sentinel"),weapon:this.feel.profile().id,weaponLabel:this.feel.profile().label,reloadDuration:this.feel.profile().weapon.reload,feedback:structuredClone(this.feedback),lastHit:structuredClone(this.lastHit),lastKill:this.lastKill,aim:this.feel.aim(),presentation:this.feel.presentation(),collected:[...this.collected],events:structuredClone(this.events)};}
+ snapshot(){const s=this.combat.snapshot();return {phase:this.phase,tick:s.tick,...(this.level.format===COMPLEX_FORMAT?{doors:this.gates.map(g=>({id:g.id,open:this.opened.has(g.id)}))}:{}),player:s.actors.find(a=>a.id==="player"),enemies:s.actors.filter(a=>a.team===1).map(a=>({...a,role:this.brains.get(a.id).role,mode:a.health>0?this.brains.get(a.id).mode:"disabled",alert:a.health>0&&this.brains.get(a.id).mode==="engage"&&s.tick<this.brains.get(a.id).readyAt&&this.brains.get(a.id).readyAt-s.tick<=12})),drops:structuredClone(this.drops),timer:s.weapons.find(w=>w.actor==="player").timers.find(t=>t.id===this.feel.profile().id),inventory:s.weapons.find(w=>w.actor==="player").timers.filter(t=>t.id!=="sentinel"),weapon:this.feel.profile().id,weaponLabel:this.feel.profile().label,reloadDuration:this.feel.profile().weapon.reload,feedback:structuredClone(this.feedback),lastHit:structuredClone(this.lastHit),lastKill:this.lastKill,aim:this.feel.aim(),presentation:this.feel.presentation(),collected:[...this.collected],events:structuredClone(this.events)};}
  step(raw){
   const admitted=admitCommand(raw);if(this.phase!=="running")return this.snapshot();
   this.commands.push(admitted);this.events=[];
@@ -41,6 +45,12 @@ export class Session{
   let move=[c.x*Math.cos(yaw)+c.z*Math.sin(yaw),-c.x*Math.sin(yaw)+c.z*Math.cos(yaw)];
   const len=Math.hypot(...move);if(len>1)move=move.map(v=>v/len);
   const actors=s.actors.filter(a=>a.health>0),positions=new Map(actors.map(a=>[a.id,xz(a.position)]));
+  const openedNow=c.cancel?[]:nearbyGates(this.gates,this.opened,positions.get("player"));
+  if(openedNow.length){
+   const next=new Set([...this.opened,...openedNow.map(g=>g.id)]),collision=collisionForGates(this.staticWorld,this.gates,next);
+   this.combat.setSolids(collision.solids);this.solids=collision.solids;this.world={...this.staticWorld,floor:collision.floor};this.opened=next;
+   for(const brain of this.brains.values()){brain.route=[];brain.routeTarget=null;brain.nextPlan=s.tick;}
+  }
   const advance=(id,delta)=>{const prev=positions.get(id),next=this.world.floor.move(prev,delta);if([...positions].some(([other,pos])=>other!==id&&distance(next,pos)<.75&&distance(next,pos)<distance(prev,pos)))return prev;positions.set(id,next);return next;};
   const pos=advance("player",move.map(v=>v*3.8*STEP)),enemyCommands=[];
   for(const e of actors.filter(a=>a.team===1)){
@@ -56,6 +66,7 @@ export class Session{
   const {id,...timer}=s.weapons.find(w=>w.actor==="player").timers.find(t=>t.id===this.feel.profile().id);
   const command=this.feel.step({actor:"player",origin:xyz(pos,1.59),timer,held:c.held&&!switched,reload:c.reload&&!switched});
   this.events=this.combat.step([command,...enemyCommands]);
+  for(const gate of openedNow)this.events.push({type:"gate-open",id:gate.id,tick:s.tick});
   this.recentDamage=new Set(this.events.filter(e=>e.type==="damage"&&e.source==="player").map(e=>e.target));
   this.lastPlayerShot=this.events.some(e=>e.type==="shot"&&e.source==="player")?{tick:s.tick+1,position:[...pos]}:null;
   for(const e of this.events)if(e.type==="shot"&&this.brains.has(e.source))confirmHostileShot(this.brains.get(e.source),s.tick);
@@ -89,10 +100,10 @@ export class Session{
   }
   return this.snapshot();
  }
- replay(){return {format:"blacksector.commands.v3",armoury:structuredClone(this.armoury),level:structuredClone(this.level),commands:this.commands.map(c=>({...c}))};}
+ replay(){return {format:this.level.format===COMPLEX_FORMAT?"blacksector.commands.v4":"blacksector.commands.v3",armoury:structuredClone(this.armoury),level:structuredClone(this.level),commands:this.commands.map(c=>({...c}))};}
 }
 export function verifyReplay(record){
- if(record?.format!=="blacksector.commands.v3"||!record.armoury||!Array.isArray(record.commands)||record.commands.length>MAX_TICKS)throw Error("invalid replay");
+ if(!record?.level||record.format!==(record.level.format===COMPLEX_FORMAT?"blacksector.commands.v4":"blacksector.commands.v3")||!record.armoury||!Array.isArray(record.commands)||record.commands.length>MAX_TICKS)throw Error("invalid replay");
  const run=new Session(record.level,record.armoury);
  for(const command of record.commands){if(run.phase!=="running")throw Error("commands after terminal state");run.step(command);}
  return run.snapshot();
