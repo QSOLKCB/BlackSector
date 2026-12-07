@@ -22,8 +22,11 @@ export const CATALOG=Object.freeze([
         4096
       ]
     ],
-    "preview": "inspector-pass",
-    "redistribution": "not approved"
+    "preview": "rejected: texture budget",
+    "redistribution": "not approved",
+    "sourceInspection": "pass",
+    "pixels": 37748736,
+    "texturePixels": 41943040
   },
   {
     "name": "nickpanek-knight-1643.glb",
@@ -38,8 +41,11 @@ export const CATALOG=Object.freeze([
         2048
       ]
     ],
-    "preview": "inspector-pass",
-    "redistribution": "not approved"
+    "preview": "pass at 4096 device limit",
+    "redistribution": "not approved",
+    "sourceInspection": "pass",
+    "pixels": 4194304,
+    "texturePixels": 4194304
   },
   {
     "name": "pixellabs-armored-truck-5095.glb",
@@ -62,8 +68,11 @@ export const CATALOG=Object.freeze([
         4096
       ]
     ],
-    "preview": "inspector-pass",
-    "redistribution": "not approved"
+    "preview": "rejected: texture budget",
+    "redistribution": "not approved",
+    "sourceInspection": "pass",
+    "pixels": 50331648,
+    "texturePixels": 67108864
   },
   {
     "name": "pixellabs-atomic-bomb-3601.glb",
@@ -86,8 +95,11 @@ export const CATALOG=Object.freeze([
         4096
       ]
     ],
-    "preview": "inspector-pass",
-    "redistribution": "not approved"
+    "preview": "rejected: texture budget",
+    "redistribution": "not approved",
+    "sourceInspection": "pass",
+    "pixels": 50331648,
+    "texturePixels": 67108864
   },
   {
     "name": "pixellabs-industrial-robot-4975.glb",
@@ -110,8 +122,11 @@ export const CATALOG=Object.freeze([
         4096
       ]
     ],
-    "preview": "inspector-pass",
-    "redistribution": "not approved"
+    "preview": "rejected: texture budget",
+    "redistribution": "not approved",
+    "sourceInspection": "pass",
+    "pixels": 50331648,
+    "texturePixels": 67108864
   },
   {
     "name": "pixellabs-transport-5094.glb",
@@ -134,8 +149,11 @@ export const CATALOG=Object.freeze([
         4096
       ]
     ],
-    "preview": "inspector-pass",
-    "redistribution": "not approved"
+    "preview": "rejected: texture budget",
+    "redistribution": "not approved",
+    "sourceInspection": "pass",
+    "pixels": 50331648,
+    "texturePixels": 67108864
   },
   {
     "name": "remixotron-plane-5675.glb",
@@ -145,8 +163,11 @@ export const CATALOG=Object.freeze([
     "category": "landmark",
     "label": "Static plane prop",
     "dimensions": [],
-    "preview": "rejected: 836 buffer views exceed 256 cap",
-    "redistribution": "not approved"
+    "preview": "rejected: views budget",
+    "redistribution": "not approved",
+    "sourceInspection": "rejected: views budget",
+    "pixels": null,
+    "texturePixels": null
   },
   {
     "name": "tiny_planet_friends_3d-robot-4440.glb",
@@ -169,8 +190,11 @@ export const CATALOG=Object.freeze([
         2048
       ]
     ],
-    "preview": "inspector-pass",
-    "redistribution": "not approved"
+    "preview": "pass at 4096 device limit",
+    "redistribution": "not approved",
+    "sourceInspection": "pass",
+    "pixels": 12582912,
+    "texturePixels": 16777216
   },
   {
     "name": "tpmotion-concrete-barrier-5172.glb",
@@ -197,8 +221,11 @@ export const CATALOG=Object.freeze([
         2048
       ]
     ],
-    "preview": "inspector-pass",
-    "redistribution": "not approved"
+    "preview": "rejected: texture budget",
+    "redistribution": "not approved",
+    "sourceInspection": "pass",
+    "pixels": 16777216,
+    "texturePixels": 20971520
   },
   {
     "name": "uxsani-model-2678.glb",
@@ -213,7 +240,7 @@ export const CATALOG=Object.freeze([
         4096
       ]
     ],
-    "preview": "inspector-pass",
+    "preview": "pass at 4096 device limit",
     "redistribution": "not approved",
     "source": "https://pixabay.com/3d-models/model-cgi-vfx-3d-render-blender-2678/",
     "sourceLicence": "Pixabay Content License; standalone redistribution not qualified",
@@ -227,6 +254,9 @@ export const CATALOG=Object.freeze([
       0.32129517,
       1.8,
       0.6194641
-    ]
+    ],
+    "sourceInspection": "pass",
+    "pixels": 16777216,
+    "texturePixels": 16777216
   }
 ].map(Object.freeze));

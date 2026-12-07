@@ -79,5 +79,112 @@
     "No Blender execution or derived model",
     "No source binary uploaded or licensed for public redistribution",
     "No gameplay changes"
-  ]
+  ],
+  "reviewFollowup": {
+    "testedHead": "9db4e7202e20ba7d98fd3cd1e6127f90e16cf7a1",
+    "inspectorBlob": "13b8cd0535e7c5d394143d399634ca9194f3b8e2",
+    "resourceBlob": "42e4b64f1a1c2baebe72677035ffd848a31b29bb",
+    "targeted": {
+      "passed": 14,
+      "failed": 0,
+      "runner": "isolated V8 transformed source, assertion and browser API shims, actual pinned Three.js r180 CPU objects"
+    },
+    "uploadedSources": {
+      "runner": "native Node v22.16.0, inspector blob matched",
+      "attempted": 10,
+      "sourcePassed": 9,
+      "previewPreflightPassed": 3,
+      "rows": [
+        {
+          "name": "aberrantrealities-vault-5592.glb",
+          "pixels": 37748736,
+          "texturePixels": 41943040,
+          "sourceInspection": "pass",
+          "previewAdmission": "rejected: texture budget"
+        },
+        {
+          "name": "nickpanek-knight-1643.glb",
+          "pixels": 4194304,
+          "texturePixels": 4194304,
+          "sourceInspection": "pass",
+          "previewAdmission": "pass at 4096 device limit"
+        },
+        {
+          "name": "pixellabs-armored-truck-5095.glb",
+          "pixels": 50331648,
+          "texturePixels": 67108864,
+          "sourceInspection": "pass",
+          "previewAdmission": "rejected: texture budget"
+        },
+        {
+          "name": "pixellabs-atomic-bomb-3601.glb",
+          "pixels": 50331648,
+          "texturePixels": 67108864,
+          "sourceInspection": "pass",
+          "previewAdmission": "rejected: texture budget"
+        },
+        {
+          "name": "pixellabs-industrial-robot-4975.glb",
+          "pixels": 50331648,
+          "texturePixels": 67108864,
+          "sourceInspection": "pass",
+          "previewAdmission": "rejected: texture budget"
+        },
+        {
+          "name": "pixellabs-transport-5094.glb",
+          "pixels": 50331648,
+          "texturePixels": 67108864,
+          "sourceInspection": "pass",
+          "previewAdmission": "rejected: texture budget"
+        },
+        {
+          "name": "remixotron-plane-5675.glb",
+          "pixels": null,
+          "texturePixels": null,
+          "sourceInspection": "rejected: views budget",
+          "previewAdmission": "rejected: views budget"
+        },
+        {
+          "name": "tiny_planet_friends_3d-robot-4440.glb",
+          "pixels": 12582912,
+          "texturePixels": 16777216,
+          "sourceInspection": "pass",
+          "previewAdmission": "pass at 4096 device limit"
+        },
+        {
+          "name": "tpmotion-concrete-barrier-5172.glb",
+          "pixels": 16777216,
+          "texturePixels": 20971520,
+          "sourceInspection": "pass",
+          "previewAdmission": "rejected: texture budget"
+        },
+        {
+          "name": "uxsani-model-2678.glb",
+          "pixels": 16777216,
+          "texturePixels": 16777216,
+          "sourceInspection": "pass",
+          "previewAdmission": "pass at 4096 device limit"
+        }
+      ]
+    },
+    "nativeDecode": {
+      "browser": "Chromium 144.0.7559.96",
+      "scope": "isolated local file input; exact function sources with ES export declarations removed; not full application",
+      "decoded": [
+        [
+          4096,
+          4096
+        ]
+      ],
+      "closed": true,
+      "corruptRejected": true,
+      "priorBitmapClosed": true
+    },
+    "limitations": [
+      "Native Bun and complete Foundry/GLTFLoader/WebGL browser smoke not run",
+      "No Blender execution or equivalence review; final output disabled pending separate promotion",
+      "No GPU allocation measurements or guarantee against decoder/driver memory exhaustion",
+      "No gameplay changes or source model uploads"
+    ]
+  }
 }
