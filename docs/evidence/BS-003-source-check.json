@@ -1,0 +1,80 @@
+{
+  "format": "blacksector.hostiles-source-check.v1",
+  "baseline": "fd6ab5a41a17e0539349cb0adae6e3d11edd9b46",
+  "checks": [
+    {
+      "testedHead": "5903fdd7fb128df4e7148a2249c50ad0e92f8c15",
+      "runner": "isolated V8 transformed source loader with assertion, JSON clone and TextEncoder shims",
+      "hostileTests": {
+        "passed": 7,
+        "failed": 0,
+        "coverage": [
+          "deterministic three-role roster",
+          "actual 22m shot and damage",
+          "35m approach then shot",
+          "wall occlusion",
+          "last-seen route and expiration",
+          "role movement and range",
+          "single drop and pickup"
+        ]
+      },
+      "armouryTests": {
+        "passed": 16,
+        "failed": 0
+      }
+    },
+    {
+      "testedHead": "a54deb9afb5e27a514f81079445cbd63106f6244",
+      "runner": "isolated V8 transformed source loader; actual Three.js core r180 CPU geometry with AbortController shim; not WebGL",
+      "sessionTests": {
+        "passed": 4,
+        "failed": 0
+      },
+      "rosterCorpus": {
+        "firstSeed": 0,
+        "lastSeed": 999,
+        "attempted": 1000,
+        "failed": [],
+        "roles": {
+          "sentinel": 1506,
+          "hunter": 1499,
+          "guardian": 1492
+        }
+      },
+      "meshChecks": {
+        "facings": 32,
+        "modes": 3,
+        "sharedGeometries": 2,
+        "roles": [
+          {
+            "role": "sentinel",
+            "vertices": 442656,
+            "violations": 0
+          },
+          {
+            "role": "hunter",
+            "vertices": 478560,
+            "violations": 0
+          },
+          {
+            "role": "guardian",
+            "vertices": 478560,
+            "violations": 0
+          }
+        ],
+        "allDisabledHidden": true
+      },
+      "presentationSyntax": [
+        "src/app.js",
+        "src/render/view.js",
+        "src/render/hostile-view.js"
+      ]
+    }
+  ],
+  "limitations": [
+    "Exact engine version unavailable; native Bun and Chromium not executed.",
+    "Geometry vertex samples, not screenshots or comprehensive mesh/collider equivalence.",
+    "Roster corpus does not replace full FPSJS compiled-world corpus.",
+    "Native GPU performance and owner playability unverified."
+  ]
+}
