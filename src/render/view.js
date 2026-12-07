@@ -2,6 +2,10 @@
 import * as T from "../../vendor/three/build/three.module.min.js";
 import {MODELS} from "../../assets/armoury.js";
 import {dropId} from "../game/hostiles.js";
+import {visualProfile,renderRatio} from "./visual-profile.js";
+import {materialMaps,industrialEnvironment} from "./materials.js";
+import {Bloom} from "./bloom.js";
+import {ImpactFX} from "./impact-fx.js";
 import {createHostileRig,hostileGeometries,updateHostileRig} from "./hostile-view.js";
 const mat=(color,metalness=.3,roughness=.6,extra={})=>new T.MeshStandardMaterial({color,metalness,roughness,...extra});
 function surface(floor){
@@ -14,16 +18,29 @@ function surface(floor){
 }
 export class View{
  constructor(canvas,run,quality="high"){
-  this.canvas=canvas;this.geos=new Set();this.mats=new Set();this.textures=new Set();
-  this.renderer=new T.WebGLRenderer({canvas,antialias:quality==="high",powerPreference:"high-performance"});
+  this.canvas=canvas;this.geos=new Set();this.mats=new Set();this.textures=new Set();this.profile=visualProfile(quality);this.disposed=false;
+  this.lastSize=null;this.metrics={profile:quality,bloom:false,calls:0,triangles:0};
+  this.renderer=new T.WebGLRenderer({canvas,antialias:this.profile.shadow>0&&this.profile.bloom===0,powerPreference:"high-performance"});
   try{
-   this.renderer.setPixelRatio(Math.min(devicePixelRatio,quality==="high"?1.5:1));this.renderer.shadowMap.enabled=quality==="high";this.renderer.shadowMap.type=T.PCFSoftShadowMap;
+   this.renderer.shadowMap.enabled=this.profile.shadow>0;this.renderer.shadowMap.type=T.PCFSoftShadowMap;
    this.renderer.toneMapping=T.ACESFilmicToneMapping;this.renderer.toneMappingExposure=1.25;
    this.scene=new T.Scene();this.scene.background=new T.Color("#101519");this.scene.fog=new T.FogExp2("#101519",.034);
    this.camera=new T.PerspectiveCamera(68,1,.035,90);this.scene.add(this.camera);
    const make=(...a)=>{const m=mat(...a);this.mats.add(m);return m;};
-   const wall=surface(false),floor=surface(true);this.textures.add(wall);this.textures.add(floor);
-   const mats={wall:make("#b5bec4",.48,.64,{map:wall}),floor:make("#949da1",.4,.76,{map:floor}),ceiling:make("#434b53",.3,.82),cover:make("#81715e",.6,.5)};
+   let mats;
+   if(this.profile.texture===0){
+    const wall=surface(false),floor=surface(true);this.textures.add(wall);this.textures.add(floor);
+    mats={wall:make("#b5bec4",.48,.64,{map:wall}),floor:make("#949da1",.4,.76,{map:floor}),ceiling:make("#434b53",.3,.82),cover:make("#81715e",.6,.5)};
+   }else{
+    const anisotropy=this.renderer.capabilities.getMaxAnisotropy();
+    mats=Object.fromEntries(["wall","floor","ceiling","cover"].map(kind=>[kind,make("#e4e8eb",1,1,materialMaps(kind,this.profile.texture,this.textures,anisotropy))]));
+   }
+   const hdr=this.renderer.extensions.has("EXT_color_buffer_float");
+   if(this.profile.bloom>0&&hdr){
+    this.environment=industrialEnvironment(this.renderer);this.scene.environment=this.environment.texture;this.scene.environmentIntensity=.45;
+    this.bloom=new Bloom(this.renderer,this.profile.bloom);this.metrics.bloom=true;
+   }
+   this.metrics.hdrAvailable=hdr;
    const dark=make("#21292f",.75,.4),steel=make("#687781",.65,.36),amber=make("#b87832",.3,.45,{emissive:"#ffad55",emissiveIntensity:1.5}),red=make("#d33320",.25,.45,{emissive:"#ff392a",emissiveIntensity:2}),green=make("#328d73",.3,.4,{emissive:"#45ffc2",emissiveIntensity:1.3});
    const box=(pos,size,m,parent=this.scene,shadows=true)=>{
     const g=new T.BoxGeometry(...size),uv=g.attributes.uv;
@@ -39,7 +56,7 @@ export class View{
     const light=new T.PointLight(d.accent%2?"#ffb56a":"#b7ddff",38,13,2);light.position.set(x,2.91,z);this.scene.add(light);this.lights.push(light);
     for(const dx of [-1.3,1.3])box([x+dx,2.99,z],[.13,.14,Math.max(2,room.h-2)],steel);
    }
-   this.shadow=new T.SpotLight("#c7e0ff",45,24,.58,.6,2);this.shadow.position.set(0,.25,-.2);this.shadow.target.position.set(0,0,-8);this.shadow.castShadow=quality==="high";this.shadow.shadow.mapSize.set(1024,1024);this.shadow.shadow.bias=-.0003;this.camera.add(this.shadow,this.shadow.target);
+   this.shadow=new T.SpotLight("#c7e0ff",45,24,.58,.6,2);this.shadow.position.set(0,.25,-.2);this.shadow.target.position.set(0,0,-8);this.shadow.castShadow=this.profile.shadow>0;const shadowSize=Math.min(this.profile.shadow||1024,this.renderer.capabilities.maxTextureSize);this.shadow.shadow.mapSize.set(shadowSize,shadowSize);this.shadow.shadow.bias=-.0003;this.camera.add(this.shadow,this.shadow.target);
    this.enemies=new Map();
    const rigGeometry=hostileGeometries(this.geos);
    for(const e of run.roster){
@@ -81,12 +98,16 @@ export class View{
     const im=new T.MeshBasicMaterial({color:"#ffbd69",transparent:true,opacity:.9});this.mats.add(im);
     const impact=new T.Mesh(impactGeo,im);impact.visible=false;this.scene.add(impact);this.impacts.push(impact);
    }
+   this.fx=this.profile.particles?new ImpactFX(this.profile.particles,this.scene,this.geos,this.mats):null;
+   this.renderer.info.autoReset=false;
    this.previousPlayer=null;this.walkPhase=0;
   }catch(e){this.dispose();throw e;}
  }
  render(s,settings){
   const w=this.canvas.clientWidth,h=this.canvas.clientHeight;if(!w||!h)return;
-  const aspect=w/h;if(this.camera.aspect!==aspect||this.renderer.domElement.width!==Math.floor(w*this.renderer.getPixelRatio())||this.renderer.domElement.height!==Math.floor(h*this.renderer.getPixelRatio())){this.renderer.setSize(w,h,false);this.camera.aspect=aspect;}
+  if(this.disposed)return;
+  const ratio=renderRatio(this.profile,w,h,devicePixelRatio,this.renderer.capabilities.maxTextureSize);
+  if(!this.lastSize||this.lastSize[0]!==w||this.lastSize[1]!==h||this.lastSize[2]!==ratio){this.renderer.setPixelRatio(ratio);this.renderer.setSize(w,h,false);this.camera.aspect=w/h;this.lastSize=[w,h,ratio];}
   this.camera.position.set(s.player.position[0],1.59,s.player.position[2]);this.camera.quaternion.set(...s.aim.orientation);
   this.camera.fov=s.presentation.fov*180/Math.PI;this.camera.updateProjectionMatrix();
   this.renderer.toneMappingExposure=settings.exposure;this.key.intensity=settings.light;
@@ -117,7 +138,10 @@ export class View{
    if(p){dot.position.set(...p.point);dot.material.color.set(p.part==="wall"?"#ffd188":"#ff4735");dot.material.opacity=1-(s.tick-p.tick)/13;dot.scale.setScalar(1+(s.tick-p.tick)*.12);}
   }
   for(const [id,m] of this.supplies)m.visible=!s.collected.includes(id);
-  this.renderer.render(this.scene,this.camera);
+  this.fx?.update(s);
+  this.renderer.info.reset();
+  if(this.bloom&&settings.bloom>0)this.bloom.draw(this.scene,this.camera,settings.bloom);else this.renderer.render(this.scene,this.camera);
+  const info=this.renderer.info;Object.assign(this.metrics,{calls:info.render.calls,triangles:info.render.triangles,width:this.canvas.width,height:this.canvas.height,ratio,activeBloom:!!this.bloom&&settings.bloom>0});
  }
- dispose(){for(const g of this.geos)g.dispose();for(const m of this.mats)m.dispose();for(const t of this.textures)t.dispose();for(const l of this.lights??[])l.dispose();this.shadow?.dispose();this.key?.dispose();this.flashLight?.dispose();this.renderer?.dispose();}
+ dispose(){if(this.disposed)return;this.disposed=true;this.bloom?.dispose();if(this.scene)this.scene.environment=null;this.environment?.dispose();for(const g of this.geos)g.dispose();for(const m of this.mats)m.dispose();for(const t of this.textures)t.dispose();for(const l of this.lights??[])l.dispose();this.shadow?.dispose();this.key?.dispose();this.flashLight?.dispose();this.renderer?.dispose();}
 }

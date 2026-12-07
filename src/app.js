@@ -4,6 +4,7 @@ import {Session} from "./game/session.js";
 import {DEFAULT_ARMOURY,tuneArmoury,serializeArmoury} from "./game/armoury.js";
 import {Controls} from "./game/input.js";
 import {View} from "./render/view.js";
+import {frameSummary} from "./render/visual-profile.js";
 const $=id=>document.getElementById(id),canvas=$("view"),controls=new Controls();
 let run=null,view=null,previous=0,accumulator=0,paused=true,audio=null;
 let recipe=DEFAULT_ARMOURY;
@@ -13,7 +14,16 @@ $("tuneWeapon").onchange=showTune;
 $("tuneApply").onclick=()=>{try{const values=Object.fromEntries(Object.entries(tuneKeys).map(([key,id])=>[key,$(id).valueAsNumber]));recipe=tuneArmoury(recipe,Number($("tuneWeapon").value),values);$("tuneStatus").textContent="Accepted for next session; current run unchanged.";}catch(e){$("tuneStatus").textContent=e.message;}};
 $("tuneReset").onclick=()=>{recipe=DEFAULT_ARMOURY;showTune();$("tuneStatus").textContent="Defaults restored for next session.";};
 $("tuneExport").onclick=()=>{const url=URL.createObjectURL(new Blob([serializeArmoury(recipe)],{type:"application/json"}));const a=document.createElement("a");a.href=url;a.download="blacksector-armoury.json";a.click();setTimeout(()=>URL.revokeObjectURL(url),0);};showTune();
-const settings=()=>({exposure:Number($("exposure").value),light:Number($("light").value)});
+const settings=()=>({exposure:Number($("exposure").value),light:Number($("light").value),bloom:Number($("bloom").value)});
+let frameSamples=[],framesSinceReport=0;
+function resetMetrics(){frameSamples=[];framesSinceReport=0;$("metrics").textContent="";}
+function drawMetrics(elapsed){
+ const el=$("metrics");el.hidden=!$("showMetrics").checked;if(el.hidden)return;
+ if(!paused&&elapsed>0&&Number.isFinite(elapsed)){frameSamples.push(elapsed);if(frameSamples.length>180)frameSamples.shift();}
+ if(++framesSinceReport<15&&el.textContent)return;framesSinceReport=0;
+ const m=view.metrics,s=frameSummary(frameSamples);
+ el.textContent=m.profile.toUpperCase()+" · "+m.width+"×"+m.height+" · "+m.calls+" draws · "+m.triangles+" tris · "+(m.activeBloom?"HDR bloom":m.hdrAvailable?"no bloom":"HDR unavailable")+(s?" · frame ms p50/p95/p99 "+[s.p50,s.p95,s.p99].map(n=>n.toFixed(1)).join("/"):" · paused / no samples");
+}
 function beep(freq,duration,volume=.035,type="triangle"){
  if(!audio||audio.state!=="running")return;
  const oscillator=audio.createOscillator(),gain=audio.createGain(),t=audio.currentTime;
@@ -23,7 +33,7 @@ function beep(freq,duration,volume=.035,type="triangle"){
 }
 function audioStart(){try{audio??=new AudioContext();audio.resume().catch(()=>{});}catch{}}
 function pause(message){
- paused=true;controls.lock(false);accumulator=0;$("menu").hidden=false;$("resume").hidden=!run||run.phase!=="running";$("message").textContent=message;
+ paused=true;controls.lock(false);accumulator=0;resetMetrics();$("menu").hidden=false;$("resume").hidden=!run||run.phase!=="running";$("message").textContent=message;
  if(document.pointerLockElement===canvas)document.exitPointerLock();
 }
 function capture(suppressButton=false){if(!run||run.phase!=="running")return;controls.capture();if(!suppressButton)controls.up(0);audioStart();try{const result=canvas.requestPointerLock();result?.catch?.(()=>pause("Pointer lock denied; click Resume to retry."));}catch{pause("Pointer lock unavailable.");}}
@@ -34,7 +44,7 @@ function start(fixture){
   const result=fixture?{ok:true,level:fixedFixture()}:generateLevel(Number(seedText));
   if(!result.ok)throw Error("Generation exhausted. Choose another seed or the training room.");
   const next=new Session(result.level,recipe);view?.dispose();view=null;run=null;
-  view=new View(canvas,next,$("quality").value);run=next;controls.reset(0);$("hud").hidden=false;
+  view=new View(canvas,next,$("quality").value);run=next;resetMetrics();controls.reset(0);$("hud").hidden=false;
   view.render(run.snapshot(),settings());pause("Sector ready. Click Resume to capture the mouse.");
  }catch(e){pause(String(e.message));}
 }
@@ -42,7 +52,7 @@ $("start").onclick=()=>start(false);$("fixture").onclick=()=>start(true);$("resu
 canvas.addEventListener("mousedown",e=>{if(document.pointerLockElement!==canvas){if(e.button===0)capture(true);return;}controls.down(e.button);});
 document.addEventListener("mouseup",e=>controls.up(e.button));
 canvas.addEventListener("wheel",e=>{if(document.pointerLockElement!==canvas||!run||!e.deltaY)return;e.preventDefault();const selected=controls.select>=0?controls.select:run.snapshot().presentation.selected;controls.choose((selected+(e.deltaY>0?1:3))%4);},{passive:false});canvas.addEventListener("contextmenu",e=>e.preventDefault());
-document.addEventListener("pointerlockchange",()=>{const locked=document.pointerLockElement===canvas;controls.lock(locked);paused=!locked;accumulator=0;if(locked){$("menu").hidden=true;previous=performance.now();}else if(run&&run.phase==="running")pause("Paused. Resume to continue.");});
+document.addEventListener("pointerlockchange",()=>{const locked=document.pointerLockElement===canvas;controls.lock(locked);paused=!locked;accumulator=0;if(locked){$("menu").hidden=true;previous=performance.now();resetMetrics();}else if(run&&run.phase==="running")pause("Paused. Resume to continue.");});
 document.addEventListener("pointerlockerror",()=>pause("Pointer lock denied."));
 document.addEventListener("mousemove",e=>controls.look(e.movementX,e.movementY,Number($("sense").value),$("invert").checked));
 document.addEventListener("keydown",e=>{if(e.code==="Escape"&&run)pause("Paused.");if(document.pointerLockElement===canvas){controls.key(e.code,true);e.preventDefault();}});
@@ -63,7 +73,7 @@ function drawHud(s){
  Array.from(strip.children).forEach((el,i)=>el.classList.toggle("active",i===s.presentation.selected));
 }
 function frame(now){
- const dt=Math.min(.1,Math.max(0,(now-previous)/1000));previous=now;
+ const elapsed=now-previous,dt=Math.min(.1,Math.max(0,elapsed/1000));previous=now;
  if(run&&view){
   if(!paused&&run.phase==="running"){
    accumulator+=dt;let count=0;
@@ -73,7 +83,7 @@ function frame(now){
    }
    if(run.phase!=="running")pause(run.phase==="extracted"?"SECTOR CLEARED — extraction complete.":run.phase==="dead"?"SIGNAL LOST — try again.":"Time limit reached.");
   }
-  const s=run.snapshot();view.render(s,settings());drawHud(s);
+  const s=run.snapshot();view.render(s,settings());drawHud(s);drawMetrics(elapsed);
  }
  requestAnimationFrame(frame);
 }
