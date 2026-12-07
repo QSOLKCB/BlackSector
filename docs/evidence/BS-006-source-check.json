@@ -1,0 +1,145 @@
+{
+  "format": "blacksector.generation-ii-source-check.v1",
+  "baseline": "af17c3506bd7649b242f0ffd8f5e035ce6615dcc",
+  "checks": [
+    {
+      "testedHead": "1fe0286e4e37b38330a3a6413d1141431636b2a9",
+      "corpus": {
+        "attempted": 1000,
+        "success": 1000,
+        "retries": 0,
+        "failures": 0,
+        "fallbacks": 0,
+        "minClosedSolids": 63,
+        "maxClosedSolids": 77,
+        "minEdges": 13,
+        "maxEdges": 15,
+        "minOpenCells": 1184,
+        "maxOpenCells": 1554
+      }
+    },
+    {
+      "testedHead": "ec52f34df0cee1e772ea18c646cc59558fbd6572",
+      "compiled": {
+        "attempted": 66,
+        "failed": 0,
+        "gates": 264
+      },
+      "playthroughs": [
+        {
+          "seed": 2096,
+          "phase": "extracted",
+          "tick": 2674,
+          "health": 60.23478498176842,
+          "remaining": 0,
+          "gateEvents": 2,
+          "shots": 13,
+          "replay": true
+        },
+        {
+          "seed": 0,
+          "phase": "extracted",
+          "tick": 3024,
+          "health": 100,
+          "remaining": 0,
+          "gateEvents": 3,
+          "shots": 13,
+          "replay": true
+        }
+      ]
+    },
+    {
+      "testedHead": "d7762486fdcdb89572ff8fc07b248a02ce45844a",
+      "passed": 7,
+      "failed": 0,
+      "compiled": {
+        "attempted": 1000,
+        "success": 1000,
+        "gates": 4000,
+        "maxClosedSolids": 77
+      },
+      "commandOnlyExtractionSeeds": [
+        2096,
+        0
+      ]
+    },
+    {
+      "testedHead": "dbbccf4491d070d8624744ecfe7b52a854518614",
+      "passed": 8,
+      "failed": 0,
+      "newCases": 2,
+      "legacyIndustrialCases": 6,
+      "threeRevision": "180",
+      "assembly": [
+        {
+          "seed": 0,
+          "rootObjects": 248,
+          "textures": 56,
+          "geometries": 175,
+          "materials": 36
+        },
+        {
+          "seed": 2096,
+          "rootObjects": 241,
+          "textures": 56,
+          "geometries": 170,
+          "materials": 36
+        }
+      ]
+    },
+    {
+      "testedHead": "b4126b11de30820229d7287788533def68279ddb",
+      "runner": "isolated V8 transformed source loader with actual generation, map, Controls, Session and FPSJS; model of browser clock/input, not actual package WebGL",
+      "reviewCases": {
+        "passed": 3,
+        "failed": 0,
+        "mapVariants": 6,
+        "mapInjectedDefectsRejected": 3,
+        "forcedSelectionProbe": {
+          "generated": 0,
+          "blocked": true
+        }
+      },
+      "steeringModel": [
+        {
+          "seed": 2096,
+          "phase": "extracted",
+          "tick": 2663,
+          "health": 60.668567876194935,
+          "remaining": 0,
+          "shots": 13,
+          "kills": 12,
+          "gates": 2,
+          "moved": 2440,
+          "iterations": 443,
+          "replay": true
+        },
+        {
+          "seed": 0,
+          "phase": "extracted",
+          "tick": 3097,
+          "health": 100,
+          "remaining": 0,
+          "shots": 13,
+          "kills": 12,
+          "gates": 3,
+          "moved": 2910,
+          "iterations": 515,
+          "replay": true
+        }
+      ],
+      "limitations": [
+        "Full Playwright smoke and native Bun not executed",
+        "Browser primitives exercised on unrelated minimal local page only",
+        "Owner baseline PASS remains missing; production gate disabled; test-only candidate preview is not qualification"
+      ]
+    }
+  ],
+  "runner": "isolated V8 transformed source loader, assertion, JSON clone, TextEncoder and AbortController shims, stub Canvas; actual pinned FPSJS/Combat3D and Three.js CPU objects; exact V8 version unavailable",
+  "limitations": [
+    "No native Bun or browser WebGL execution",
+    "Not the entire existing regression suite",
+    "Automated driver has test access to map and actors; no human playability claim",
+    "No GPU performance or exact-package owner PASS"
+  ]
+}

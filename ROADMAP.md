@@ -9,7 +9,7 @@
 | BS-002 — The Armoury | v0.2.0 | Four native viewmodels, weapon feel and tuning (PR #4) |
 | BS-003 — Hostile Machines | v0.3.0 | Three roles, encounters and supplies (PR #5) |
 | BS-004 — Visual Overdrive | v0.4.0 | Procedural PBR, HDR, shadows and profiles (PR #6) |
-| BS-005 — The Industrial Complex | v0.5.0 | Distinct floors, ceilings, room architecture, environmental modules and weapon finishes |
+| BS-005 — The Industrial Complex | v0.5.0 | Distinct floors, ceilings, room architecture, environmental modules and weapon finishes (PR #7) |
 | BS-006 — Generation II | v0.6.0 | Larger complete facilities, branching routes, doors, architectural landmarks and automap |
 | BS-007 — Sonic Assault | v0.7.0 | Positional audio, footsteps, machinery ambience and original industrial music |
 | BS-008 — The Combat Experience | v0.8.0 | Further weapon detail, enemy destruction, animation and balancing |

@@ -45,7 +45,29 @@ export class View{
     for(let i=0;i<uv.count;i++){const f=Math.floor(i/4);const u=f<2?size[2]:size[0],v=f===2||f===3?size[2]:size[1];uv.setXY(i,uv.getX(i)*u,uv.getY(i)*v);}
     this.geos.add(g);const mesh=new T.Mesh(g,m);mesh.position.set(...pos);mesh.castShadow=shadows;mesh.receiveShadow=shadows;parent.add(mesh);return mesh;
    };
-   for(const b of run.world.boxes){if(this.profile.texture>0&&(b.material==="floor"||b.material==="ceiling"))continue;box(b.center,b.size,mats[b.material]);}
+   const equipment=new Map((run.gates.length?run.level.equipment:[]).map(e=>[e.solidIndex,e.kind]));
+   const equipmentMaterials=new Map();
+   for(const [kind,color] of [["cargo","#b29a68"],["console","#728b99"],["machine","#6d9089"]]){
+    if(![...equipment.values()].includes(kind))continue;
+    const m=mats.cover.clone();m.color.set(color);this.mats.add(m);equipmentMaterials.set(kind,m);
+   }
+   run.world.boxes.forEach((b,i)=>{if(this.profile.texture>0&&(b.material==="floor"||b.material==="ceiling"))return;
+    box(b.center,b.size,this.profile.texture>0&&equipment.has(i)?equipmentMaterials.get(equipment.get(i)):mats[b.material]);});
+   // Closed slab is precisely the authoritative gate collider; opening removes
+   // both on the same fixed tick. Overhead marker does not obstruct the floor.
+   this.gateMeshes=new Map();
+   for(const gate of run.gates){
+    const horizontal=gate.size[0]===.2,group=new T.Group();this.scene.add(group);
+    box(gate.center,gate.size,mats.wall,group);
+    const [x,,z]=gate.center;
+    for(const side of [-1,1]){
+     const pos=horizontal?[x+side*.101,1.68,z]:[x,1.68,z+side*.101];
+     const size=horizontal?[.001,.12,gate.size[2]*.82]:[gate.size[0]*.82,.12,.001];
+     box(pos,size,red,group,false);
+    }
+    const marker=box([x,3.13,z],horizontal?[.23,.10,gate.size[2]]:[gate.size[0],.10,.23],green,this.scene,false);
+    marker.visible=false;this.gateMeshes.set(gate.id,{group,marker});
+   }
    this.industrial=this.profile.texture>0?installIndustrial(this,run,make,box):null;
    Object.assign(this.metrics,{industrial:!!this.industrial,roomFamilies:this.industrial?new Set(this.industrial.plan.rooms.map(p=>p.family)).size:0,surfacePatches:this.industrial?.plan.patches.length??0,wallPanels:this.industrial?.plan.mounts.length??0});
    this.scene.add(new T.HemisphereLight("#bad1e5","#343038",1.7));
@@ -147,6 +169,7 @@ export class View{
    if(p){dot.position.set(...p.point);dot.material.color.set(p.part==="wall"?"#ffd188":"#ff4735");dot.material.opacity=1-(s.tick-p.tick)/13;dot.scale.setScalar(1+(s.tick-p.tick)*.12);}
   }
   for(const [id,m] of this.supplies)m.visible=!s.collected.includes(id);
+  for(const gate of s.doors??[]){const mesh=this.gateMeshes.get(gate.id);mesh.group.visible=!gate.open;mesh.marker.visible=gate.open;}
   animateIndustrial(this.industrial,s.tick);
   this.fx?.update(s);
   this.renderer.info.reset();
