@@ -36,7 +36,7 @@ export class View{
     mats={wall:make("#b5bec4",.48,.64,{map:wall}),floor:make("#949da1",.4,.76,{map:floor}),ceiling:make("#434b53",.3,.82),cover:make("#81715e",.6,.5)};
    }else{
     const anisotropy=this.renderer.capabilities.getMaxAnisotropy();
-    mats=Object.fromEntries(["wall","floor","ceiling","cover"].map(kind=>[kind,make("#e4e8eb",1,1,materialMaps(kind,this.profile.texture,this.textures,anisotropy))]));
+    mats=Object.fromEntries(["wall","cover"].map(kind=>[kind,make("#e4e8eb",1,1,materialMaps(kind,this.profile.texture,this.textures,anisotropy))]));
    }
    setupHDR(this,()=>new Bloom(this.renderer,this.profile.bloom),()=>industrialEnvironment(this.renderer));
    const dark=make("#21292f",.75,.4),steel=make("#687781",.65,.36),amber=make("#b87832",.3,.45,{emissive:"#ffad55",emissiveIntensity:1.5}),red=make("#d33320",.25,.45,{emissive:"#ff392a",emissiveIntensity:2}),green=make("#328d73",.3,.4,{emissive:"#45ffc2",emissiveIntensity:1.3});

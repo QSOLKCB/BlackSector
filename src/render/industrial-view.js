@@ -25,7 +25,7 @@ export function installIndustrial(view,run,make,box){
   const family=FAMILIES[p.family];
   for(const [y,ceiling,kind] of [[0,false,family.floor],[3.2,true,family.ceiling]]){
    const g=surfacePatchGeometry(p,y,ceiling);view.geos.add(g);
-   const mesh=new T.Mesh(g,material(kind));mesh.receiveShadow=true;view.scene.add(mesh);
+   const mesh=new T.Mesh(g,material(kind));mesh.receiveShadow=true;mesh.userData.industrialKind="surface";view.scene.add(mesh);
   }
  }
  const dark=make("#242d34",.55,.66),steel=make("#65727a",.72,.46),yellow=make("#b9873f",.22,.65);
@@ -73,8 +73,17 @@ export function installIndustrial(view,run,make,box){
   }else if(room.family==="cargo"){
    for(const dz of [-1.1,1.1]){box([x,2.92,z+dz],[length,.34,.16],steel);box([x,2.73,z+dz],[length,.045,.17],yellow);}
    box([x,3.02,z],[.32,.23,depth],dark);
+  }else if(room.family==="control"){
+   for(const dz of [-1.1,1.1]){
+    box([x,3.08,z+dz],[length*.78,.18,.42],dark);
+    box([x,2.975,z+dz],[length*.70,.035,.30],signal,view.scene,false);
+   }
   }else{
-   for(const dx of [-.85,.85]){box([x+dx,3.08,z],[.5,.2,depth*.76],dark);box([x+dx,2.965,z],[.4,.035,depth*.68],signal,view.scene,false);}
+   for(const dx of [-.85,.85]){
+    box([x+dx,3.08,z],[.5,.2,depth*.76],dark);
+    box([x+dx,2.965,z],[.4,.035,depth*.68],signal,view.scene,false);
+   }
+   pipe([x,3.04,z],.08,depth,"z",steel);
   }
   // Vent fan mounted entirely in the overhead band.
   if(room.family==="machine"||room.family==="reactor"){
@@ -99,7 +108,7 @@ export function installIndustrial(view,run,make,box){
  for(const mount of plan.mounts){
   const room=plan.rooms.find(p=>p.id===mount.room),family=FAMILIES[room.family];
   const panel=new T.Mesh(wallGeo,signMaterial(family.label,family.light,diagrams[room.family]));
-  panel.position.set(mount.x,1.95,mount.z);panel.rotation.y=mount.yaw;view.scene.add(panel);
+  panel.userData.industrialKind="wall-panel";panel.position.set(mount.x,1.95,mount.z);panel.rotation.y=mount.yaw;view.scene.add(panel);
  }
  // Existing 1m cover boxes are the only floor-standing machinery. Surface
  // panels sit just off the solid face to avoid z-fighting; no new obstacles.
@@ -113,7 +122,7 @@ export function installIndustrial(view,run,make,box){
   const label=family==="reactor"?"POWER":family==="laboratory"?"CONTAINMENT":"SERVICE";
   for(const side of [-1,1]){
    const panel=new T.Mesh(front,signMaterial(label,"#e2b775","MACHINE / STATUS"));
-   panel.position.set(x,y,z+side*(d/2+.001));panel.rotation.y=side<0?Math.PI:0;view.scene.add(panel);
+   panel.userData.industrialKind="cover-panel";panel.position.set(x,y,z+side*(d/2+.001));panel.rotation.y=side<0?Math.PI:0;view.scene.add(panel);
   }
  }
  return {plan,fans,material,textureFamilies:cache.size,signTextures:signs.size};
