@@ -17,6 +17,8 @@ Original rounded machine rigs use shared sphere/cylinder meshes, distinct armour
 ## Evidence
 See [BS-003 source checks](evidence/BS-003-source-check.json). Seven new hostile cases and sixteen Armoury regressions passed in the isolated source harness at `5903fdd7fb128df4e7148a2249c50ad0e92f8c15`. The later head `a54deb9afb5e27a514f81079445cbd63106f6244` passed four original session cases, a 1,000-seed roster check, and Three.js CPU mesh vertex checks across 32 sampled facings and three animation modes per role (zero out-of-region vertices after correction). The later commit only changes the rig joint and adds its geometry test. Exact native Bun, full compiled-world corpus, browser/GPU screenshots and performance have not been executed here. No new dependencies or donor assets.
 
+Review follow-up at `1d5d3611146053d981975a779ba544962872286f`: 10/10 hostile, 16/16 Armoury and 4/4 session cases passed in the same isolated source harness. Browser/WebGL, native Bun and owner approvals are not established by this evidence. The next commit only records this receipt.
+
 ## Owner playtest
 - Test the same corridor situation: sentinels should advance or engage rather than idle.
 - Compare the three silhouettes, readable health/attack cues and pursuit; assess whether the Guardian is too strong or the Hunter too fast.

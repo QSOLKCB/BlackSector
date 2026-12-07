@@ -69,6 +69,30 @@
         "src/render/view.js",
         "src/render/hostile-view.js"
       ]
+    },
+    {
+      "testedHead": "1d5d3611146053d981975a779ba544962872286f",
+      "runner": "isolated V8 transformed source loader with assertion, JSON clone and UTF-8 TextEncoder shims; not native Bun",
+      "hostileTests": {
+        "passed": 10,
+        "failed": 0,
+        "reviewSpecific": [
+          "all three roles retreat within speed budget and hold preferred spacing band",
+          "wall-adjacent retreat uses a collision-clear side step",
+          "valid old-prefix authored supply and runtime drop independently collected with 48/12 ammo amounts"
+        ]
+      },
+      "armouryTests": {
+        "passed": 16,
+        "failed": 0
+      },
+      "sessionTests": {
+        "passed": 4,
+        "failed": 0
+      },
+      "presentationSyntax": [
+        "src/render/view.js"
+      ]
     }
   ],
   "limitations": [
