@@ -1,0 +1,47 @@
+{
+  "format": "blacksector.visual-source-check.v1",
+  "baseline": "aa1d9cb6785876d0127f565e935a8126d066d1d2",
+  "testedHead": "1f97d460b1332f2d929d0694a7271a824e25fddc",
+  "threeRevision": "180",
+  "runner": "isolated V8 transformed source loader; actual Three.js core CPU objects with AbortController shim; assertion shim and mocked renderer",
+  "passed": 6,
+  "failed": 0,
+  "checks": [
+    "five profiles and dimensions",
+    "frame percentiles",
+    "eight deterministic material tiles and normals",
+    "three texture objects and shared packed channels",
+    "bounded deterministic particle pool and feedback immutability",
+    "three bloom targets, pass order, exception restoration and disposal"
+  ],
+  "followup": "browser smoke expanded to generated-sector comparison; favicon and docs added; JS syntax parsed for five rendering/application files",
+  "limitations": [
+    "Native Bun not run",
+    "No native WebGL, shader compilation, screenshots or GPU timings",
+    "No formal owner approval"
+  ],
+  "reviewFollowup": {
+    "testedHead": "b034ddb80a2c4e8ba309f1d2443d55c0aa5cb072",
+    "runner": "isolated V8 source loader; actual Three.js r180 CPU objects and mocked renderer; extracted app frame function with fault-injected stubs",
+    "visualTests": {
+      "passed": 10,
+      "failed": 0
+    },
+    "frameProbe": {
+      "disposed": 1,
+      "menuReported": true,
+      "scheduledAfterFailure": true,
+      "restartRendered": 1
+    },
+    "upstreamVerification": {
+      "commit": "0af9729d0c143a86a1d725d6e2c3ad83301f3f34",
+      "toneMapping": "WebGLRenderer.js:2197-2205 and WebGLPrograms.js:165-174 disable tone mapping for ordinary offscreen targets",
+      "ao": "Texture.js:117-119 default channel 0; WebGLPrograms.js:39-45 and 262-263 use texture channel for AO"
+    },
+    "followup": "PMREM ping-pong validation and browser recovery smoke added after the test head; not browser tested",
+    "limitations": [
+      "No native Bun or WebGL execution; no shader compilation or actual image comparison",
+      "PMREM failure cleanup path and final shader antialiasing remain browser qualification items"
+    ]
+  }
+}

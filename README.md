@@ -14,7 +14,7 @@ Just you, your weapons, and the darkness.
 
 ## Development status
 
-**Pre-alpha — BS-003 Hostile Machines candidate (unqualified).** Three machine roles, rounded animated models, distance-aware encounters and finite drops build on the four-weapon Armoury. See [Hostile Machines status](docs/BS-003-STATUS.md). Native browser and exact-package owner qualification remain outstanding.
+**Pre-alpha — BS-004 Visual Overdrive candidate (unqualified).** Procedural PBR textures, HDR bloom, reflections, impact sparks and five quality profiles extend the existing game. See [Visual Overdrive status](docs/BS-004-STATUS.md). Native browser and exact-package owner qualification remain outstanding.
 
 - Seeded, compact industrial facilities with connected rooms, combat encounters and extraction.
 - Four distinctive fictional weapon designs adapted from Seclusion as true 3D viewmodels.
@@ -29,7 +29,7 @@ uv run --no-project python scripts/verify_vendor.py
 uv run --no-project python -m http.server --bind 127.0.0.1 8000
 ```
 
-Open http://127.0.0.1:8000/ in a WebGL2 browser. Choose Training room or a seed, then Resume to capture the mouse. WASD, mouse, LMB fire, RMB ADS, 1–4 / mouse wheel select, R reload, E extract, Escape pause. Clear the hostiles before extracting. Exposure and headlight sliders are presentation-only. Weapon tuning is validated and applied only to a newly started session; export the recipe from the menu. Select quality before starting a new session.
+Open http://127.0.0.1:8000/ in a WebGL2 browser. Choose Training room or a seed, then Resume to capture the mouse. WASD, mouse, LMB fire, RMB ADS, 1–4 / mouse wheel select, R reload, E extract, Escape pause. Clear the hostiles before extracting. Exposure, headlight and bloom sliders are presentation-only. Enable Frame statistics to inspect frame intervals and draw counts. Compare Classic against High or Ultra; HDR availability is hardware-dependent. Weapon tuning is validated and applied only to a newly started session; export the recipe from the menu. Select quality before starting a new session.
 
 Run `bun test ./tests` with a locally authorised Bun version and record `bun --version`. This candidate is not yet a qualified release.
 
@@ -46,6 +46,7 @@ Run `bun test ./tests` with a locally authorised Bun version and record `bun --v
 | [BS-001: First sector](docs/missions/BS-001.md) | First implementation PR specification |
 | [BS-002: Armoury](docs/missions/BS-002.md) | Second implementation PR specification |
 | [BS-003: Hostile Machines](docs/missions/BS-003.md) | Enemy models, encounters and supplies |
+| [BS-004: Visual Overdrive](docs/missions/BS-004.md) | Material, lighting and quality profiles |
 
 ## Technology
 
