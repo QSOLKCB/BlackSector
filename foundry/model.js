@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: Apache-2.0
 import * as T from "three";
 import {GLTFLoader} from "../vendor/three/examples/jsm/loaders/GLTFLoader.js";
+import {inspectGLB} from "./glb.js";
 export function disposeModel(root){
  const geometries=new Set(),materials=new Set(),textures=new Set(),images=new Set();
  root.traverse(o=>{if(o.geometry)geometries.add(o.geometry);for(const m of Array.isArray(o.material)?o.material:o.material?[o.material]:[]){materials.add(m);for(const v of Object.values(m))if(v?.isTexture)textures.add(v);}});
@@ -17,6 +18,7 @@ export function normaliseModel(root,height=1.8){
  return {group,size:fitted.getSize(new T.Vector3()).toArray(),sourceSize:size.toArray(),scale};
 }
 export async function loadLocalModel(buffer){
+ inspectGLB(buffer);
  const manager=new T.LoadingManager();
  manager.setURLModifier(url=>{if(!url.startsWith("blob:"))throw Error("external resource denied");return url;});
  const gltf=await new GLTFLoader(manager).parseAsync(buffer,"");

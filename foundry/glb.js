@@ -65,21 +65,26 @@ export function inspectGLB(buffer){
   if(a.sparse||!width||!int(a.count,1,PREVIEW.triangles*3)||!int(o,0,v.byteLength)||stride<width||o+(a.count-1)*stride+width>v.byteLength)fail("accessor bounds");
  }
  const meshes=array(g.meshes,128,"meshes"),nodes=array(g.nodes,PREVIEW.nodes,"nodes"),materials=array(g.materials??[],128,"materials");
+ let sourcePrimitives=0,sourceVertices=0,sourceTriangles=0;
  const stats=meshes.map(m=>{
   if(m.weights)fail("morph weights");let triangles=0,vertices=0,primitives=0;
   for(const p of array(m.primitives,PREVIEW.primitives,"primitives")){
    if((p.mode??4)!==4||p.targets)fail("triangle meshes only");
+   if(++sourcePrimitives>PREVIEW.primitives)fail("source primitive budget");
    const pos=index(accessors,p.attributes?.POSITION,"POSITION");
    if(pos.type!=="VEC3"||pos.componentType!==5126||pos.count>PREVIEW.vertices)fail("POSITION format");
    for(const i of Object.values(p.attributes))if(index(accessors,i,"attribute").count!==pos.count)fail("attribute count");
    if(p.material!==undefined)index(materials,p.material,"material");
    const ix=p.indices===undefined?null:index(accessors,p.indices,"indices");
+   const count=ix?.count??pos.count;
+   if(count%3)fail("triangle count");
+   sourceVertices+=pos.count;sourceTriangles+=count/3;
+   if(sourceVertices>PREVIEW.vertices||sourceTriangles>PREVIEW.triangles)fail("source mesh budget");
    if(ix){
     if(ix.type!=="SCALAR"||![5121,5123,5125].includes(ix.componentType))fail("index type");
     const v=views[ix.bufferView],offset=start+(v.byteOffset??0)+(ix.byteOffset??0),step=v.byteStride??sizes[ix.componentType];
     for(let i=0;i<ix.count;i++){const o=offset+i*step,n=ix.componentType===5121?d.getUint8(o):ix.componentType===5123?d.getUint16(o,true):d.getUint32(o,true);if(n>=pos.count)fail("index out of range");}
    }
-   const count=ix?.count??pos.count;if(count%3)fail("triangle count");
    const v=views[pos.bufferView],offset=start+(v.byteOffset??0)+(pos.byteOffset??0),step=v.byteStride??12;
    for(let i=0;i<pos.count;i++)for(let k=0;k<3;k++){const n=d.getFloat32(offset+i*step+k*4,true);if(!Number.isFinite(n)||Math.abs(n)>1e6)fail("position range");}
    triangles+=count/3;vertices+=pos.count;primitives++;
