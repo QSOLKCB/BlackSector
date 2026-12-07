@@ -1,0 +1,23 @@
+{
+  "format": "blacksector.visual-source-check.v1",
+  "baseline": "aa1d9cb6785876d0127f565e935a8126d066d1d2",
+  "testedHead": "1f97d460b1332f2d929d0694a7271a824e25fddc",
+  "threeRevision": "180",
+  "runner": "isolated V8 transformed source loader; actual Three.js core CPU objects with AbortController shim; assertion shim and mocked renderer",
+  "passed": 6,
+  "failed": 0,
+  "checks": [
+    "five profiles and dimensions",
+    "frame percentiles",
+    "eight deterministic material tiles and normals",
+    "three texture objects and shared packed channels",
+    "bounded deterministic particle pool and feedback immutability",
+    "three bloom targets, pass order, exception restoration and disposal"
+  ],
+  "followup": "browser smoke expanded to generated-sector comparison; favicon and docs added; JS syntax parsed for five rendering/application files",
+  "limitations": [
+    "Native Bun not run",
+    "No native WebGL, shader compilation, screenshots or GPU timings",
+    "No formal owner approval"
+  ]
+}

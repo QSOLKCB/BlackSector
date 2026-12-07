@@ -27,7 +27,7 @@ def main():
     threading.Thread(target=server.serve_forever, daemon=True).start()
     origin = f"http://127.0.0.1:{server.server_port}"
     errors, external, rows = [], [], []
-    reference = None
+    references = {}
     try:
         with sync_playwright() as pw:
             browser = pw.chromium.launch(args=["--enable-unsafe-swiftshader"])
@@ -45,15 +45,15 @@ def main():
 
                 page.route("**/*", route)
                 page.goto(origin + "/")
-                for profile in ["classic", "low", "medium", "high", "ultra"]:
-                    result = page.evaluate("""async profile => {
+                for profile, fixture in [(p, True) for p in ("classic", "low", "medium", "high", "ultra")] + [("classic", False), ("high", False)]:
+                    result = page.evaluate("""async ({profile,fixture}) => {
                         const {View}=await import('./src/render/view.js');
                         const {Session,idle,verifyReplay}=await import('./src/game/session.js');
-                        const {fixedFixture}=await import('./src/generation/level.js');
+                        const {fixedFixture,generateLevel}=await import('./src/generation/level.js');
                         const canvas=document.createElement('canvas');
                         canvas.id='visual-test';canvas.style.cssText='position:fixed;inset:0;width:100%;height:100%;z-index:100';
                         document.body.append(canvas);
-                        const run=new Session(fixedFixture()),view=new View(canvas,run,profile);
+                        const run=new Session(fixture?fixedFixture():generateLevel(2096).level),view=new View(canvas,run,profile);
                         window.visualTest={canvas,view};
                         const before=JSON.stringify(run.snapshot());
                         view.render(run.snapshot(),{exposure:1.25,light:15,bloom:1});
@@ -67,8 +67,8 @@ def main():
                             colors.add(pixel.slice(0,3).join(','));
                         }
                         const replayEqual=JSON.stringify(verifyReplay(run.replay()))===JSON.stringify(snapshot);
-                        return {profile,metrics:{...view.metrics},distinctColors:colors.size,glError:gl.getError(),unchanged,replayEqual,snapshot:JSON.stringify(snapshot)};
-                    }""", profile)
+                        return {profile,fixture,metrics:{...view.metrics},distinctColors:colors.size,glError:gl.getError(),unchanged,replayEqual,snapshot:JSON.stringify(snapshot)};
+                    }""", {"profile": profile, "fixture": fixture})
                     try:
                         require(result["unchanged"] and result["replayEqual"], "presentation changed simulation")
                         require(result["glError"] == 0 and result["distinctColors"] > 4, "invalid or blank WebGL frame")
@@ -78,10 +78,11 @@ def main():
                         else:
                             require(not result["metrics"]["activeBloom"], "unexpected bloom")
                         state = result.pop("snapshot")
-                        if reference is None:
-                            reference = state
-                        require(state == reference, "profile-dependent simulation")
-                        page.locator("#visual-test").screenshot(path=str(args.evidence / f"{profile}.png"))
+                        if fixture not in references:
+                            references[fixture] = state
+                        require(state == references[fixture], "profile-dependent simulation")
+                        scene = "training" if fixture else "seed-2096"
+                        page.locator("#visual-test").screenshot(path=str(args.evidence / f"{scene}-{profile}.png"))
                         rows.append(result)
                     finally:
                         page.evaluate("""() => {
