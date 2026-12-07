@@ -36,3 +36,10 @@ test("image header dimensions and reviewed byte identity",()=>{
  expect(runtimeIssues(r,"prop",{...p,sha256:"b".repeat(64)})).toEqual(["asset SHA-256 identity"]);
  expect(runtimeIssues(r,"prop",{...p,licence:"Pixabay Content License"})).toEqual(["redistribution review"]);
 });
+test("source mesh scans are bounded before scene traversal",()=>{
+ expect(()=>inspectGLB(demoGLB(g=>{
+  const p=g.meshes[0].primitives[0];
+  g.meshes=[{primitives:Array(65).fill(p)},{primitives:Array(65).fill(p)}];
+ }))).toThrow("source primitive budget");
+ expect(()=>inspectGLB(demoGLB((g,b)=>new DataView(b.buffer).setFloat32(0,NaN,true)))).toThrow("position range");
+});

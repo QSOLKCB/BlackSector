@@ -3,6 +3,7 @@ import * as T from "three";
 import {inspectGLB,PREVIEW,budgetIssues,runtimeIssues} from "./glb.js";
 import {loadLocalModel,disposeModel} from "./model.js";
 import {demoGLB} from "./demo.js";
+import {CATALOG} from "./catalog.js";
 const $=id=>document.getElementById(id),canvas=$("view");
 let renderer,model=null,box=null,report=null,busy=false,stopped=false;
 const scene=new T.Scene();scene.background=new T.Color("#17252e");
@@ -32,7 +33,9 @@ async function open(buffer,name){
  const next=await loadLocalModel(buffer);
  if(stopped){disposeModel(next.group);return;}
  model=next;scene.add(model.group);box=new T.BoxHelper(model.group,0x9bd6e9);scene.add(box);
- report={format:"blacksector.asset-inspection.v1",name,sha256,...stats,sourceSize:next.sourceSize,normalisedSize:next.size,scale:next.scale};
+ const candidate=CATALOG.find(c=>c.sha256===sha256);
+ if(candidate)$("category").value=candidate.category;
+ report={format:"blacksector.asset-inspection.v1",name,sha256,candidate:candidate?candidate.label:null,...stats,sourceSize:next.sourceSize,normalisedSize:next.size,scale:next.scale};
  refresh();$("export").disabled=false;$("status").textContent="Local preview · "+name;
 }
 async function request(get){
