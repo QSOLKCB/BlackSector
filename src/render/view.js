@@ -45,7 +45,7 @@ export class View{
     for(let i=0;i<uv.count;i++){const f=Math.floor(i/4);const u=f<2?size[2]:size[0],v=f===2||f===3?size[2]:size[1];uv.setXY(i,uv.getX(i)*u,uv.getY(i)*v);}
     this.geos.add(g);const mesh=new T.Mesh(g,m);mesh.position.set(...pos);mesh.castShadow=shadows;mesh.receiveShadow=shadows;parent.add(mesh);return mesh;
    };
-   const equipment=new Map((run.level.equipment??[]).map(e=>[e.solidIndex,e.kind]));
+   const equipment=new Map((run.gates.length?run.level.equipment:[]).map(e=>[e.solidIndex,e.kind]));
    const equipmentMaterials=new Map();
    for(const [kind,color] of [["cargo","#b29a68"],["console","#728b99"],["machine","#6d9089"]]){
     if(![...equipment.values()].includes(kind))continue;
@@ -56,7 +56,7 @@ export class View{
    // Closed slab is precisely the authoritative gate collider; opening removes
    // both on the same fixed tick. Overhead marker does not obstruct the floor.
    this.gateMeshes=new Map();
-   for(const gate of run.level.doors??[]){
+   for(const gate of run.gates){
     const horizontal=gate.size[0]===.2,group=new T.Group();this.scene.add(group);
     box(gate.center,gate.size,mats.wall,group);
     const [x,,z]=gate.center;

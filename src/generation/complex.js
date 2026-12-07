@@ -134,6 +134,7 @@ export function generateComplex(seed){
 // placements, equipment and oversized or tampered authored maps.
 export function validateComplex(level){
  if(!level||level.format!==COMPLEX_FORMAT||level.generator!==VERSION)throw Error("invalid complex identity");
+ for(const [key,max] of [["rooms",12],["edges",15],["enemies",12],["supplies",2],["solids",256],["details",12],["doors",4],["equipment",20]])if(!Array.isArray(level[key])||level[key].length>max)throw Error("invalid complex bounds: "+key);
  const result=generateComplex(level.requestedSeed);
  if(!result.ok||canonical(result.level)!==canonical(level))throw Error("invalid complex descriptor");
  return checkGeometry(result.level);

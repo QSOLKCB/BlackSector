@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: Apache-2.0
 // Optional full facility map. No live enemy locations or simulation mutation.
-import {industrialPlan,FAMILIES} from "./industrial-data.js";
+import {industrialPlan} from "./industrial-data.js";
+import {COMPLEX_FORMAT} from "../generation/complex.js";
 const colors={corridor:"#32434d",machine:"#66503b",reactor:"#315b59",laboratory:"#4a6379",cargo:"#776340",control:"#365676"};
 export function mapData(level){
  const plan=industrialPlan(level),{width,height}=plan;
@@ -10,7 +11,7 @@ export function mapData(level){
   const [x,,z]=b.center,[w,,d]=b.size;
   for(let j=z-d/2;j<z+d/2;j++)for(let i=x-w/2;i<x+w/2;i++)cells[j*width+i]=b.material==="wall"?1:2;
  }
- return {width,height,cells,rooms:plan.rooms,patches:plan.patches,doors:level.doors??[],exit:[...level.exit],supplies:level.supplies.map(s=>({id:s.id,position:[...s.position]}))};
+ return {width,height,cells,rooms:plan.rooms,patches:plan.patches,doors:level.format===COMPLEX_FORMAT?level.doors.map(g=>({id:g.id,center:[...g.center],size:[...g.size]})):[],exit:[...level.exit],supplies:level.supplies.map(s=>({id:s.id,position:[...s.position]}))};
 }
 export class Automap{
  constructor(canvas,level){

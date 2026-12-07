@@ -22,7 +22,7 @@ export class Session{
  constructor(level,recipe){
   this.armoury=admitArmoury(recipe);
   this.world=compileLevel(level);this.level=structuredClone(level);
-  this.staticWorld=this.world;this.gates=this.level.doors??[];this.opened=new Set();
+  this.staticWorld=this.world;this.gates=this.level.format===COMPLEX_FORMAT?this.level.doors:[];this.opened=new Set();
   this.roster=hostileRoster(level);this.brains=new Map(this.roster.map(e=>[e.id,createBrain(e)]));
   this.solids=this.world.boxes.map((b,i)=>({id:"box-"+i,box:{min:[...b.min],max:[...b.max]},material:"stone"}));
   if(this.gates.length){const collision=collisionForGates(this.staticWorld,this.gates,this.opened);this.world={...this.staticWorld,floor:collision.floor};this.solids=collision.solids;}
