@@ -22,7 +22,7 @@ function drawMetrics(elapsed){
  if(!paused&&elapsed>0&&Number.isFinite(elapsed)){frameSamples.push(elapsed);if(frameSamples.length>180)frameSamples.shift();}
  if(++framesSinceReport<15&&el.textContent)return;framesSinceReport=0;
  const m=view.metrics,s=frameSummary(frameSamples);
- el.textContent=m.profile.toUpperCase()+" · "+m.width+"×"+m.height+" · "+m.calls+" draws · "+m.triangles+" tris · "+(m.activeBloom?"HDR bloom":m.hdrStatus==="fallback"?"HDR fallback: "+m.hdrReason:m.hdrStatus==="unsupported"?"HDR unavailable":"no bloom")+(s?" · frame ms p50/p95/p99 "+[s.p50,s.p95,s.p99].map(n=>n.toFixed(1)).join("/"):" · paused / no samples");
+ el.textContent=m.profile.toUpperCase()+" · "+m.width+"×"+m.height+" · "+m.calls+" draws · "+m.triangles+" tris · "+(m.industrial?m.roomFamilies+" room themes · ":"")+(m.activeBloom?"HDR bloom":m.hdrStatus==="fallback"?"HDR fallback: "+m.hdrReason:m.hdrStatus==="unsupported"?"HDR unavailable":"no bloom")+(s?" · frame ms p50/p95/p99 "+[s.p50,s.p95,s.p99].map(n=>n.toFixed(1)).join("/"):" · paused / no samples");
 }
 function beep(freq,duration,volume=.035,type="triangle"){
  if(!audio||audio.state!=="running")return;

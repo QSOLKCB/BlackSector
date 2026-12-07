@@ -14,7 +14,7 @@ Just you, your weapons, and the darkness.
 
 ## Development status
 
-**Pre-alpha — BS-004 Visual Overdrive candidate (unqualified).** Procedural PBR textures, HDR bloom, reflections, impact sparks and five quality profiles extend the existing game. See [Visual Overdrive status](docs/BS-004-STATUS.md). Native browser and exact-package owner qualification remain outstanding.
+**Pre-alpha — BS-005 Industrial Complex candidate (unqualified).** Six floor and ceiling material families, themed room architecture, original machinery details, signage and textured weapons extend the existing procedural facilities. See [Industrial Complex status](docs/BS-005-STATUS.md). Native browser and exact-package owner qualification remain outstanding.
 
 - Seeded, compact industrial facilities with connected rooms, combat encounters and extraction.
 - Four distinctive fictional weapon designs adapted from Seclusion as true 3D viewmodels.
@@ -47,6 +47,7 @@ Run `bun test ./tests` with a locally authorised Bun version and record `bun --v
 | [BS-002: Armoury](docs/missions/BS-002.md) | Second implementation PR specification |
 | [BS-003: Hostile Machines](docs/missions/BS-003.md) | Enemy models, encounters and supplies |
 | [BS-004: Visual Overdrive](docs/missions/BS-004.md) | Material, lighting and quality profiles |
+| [BS-005: Industrial Complex](docs/missions/BS-005.md) | Room-specific architecture and materials |
 
 ## Technology
 

@@ -1,9 +1,10 @@
 // SPDX-License-Identifier: Apache-2.0
 import * as T from "../../vendor/three/build/three.module.min.js";
 import {makeMaterialData} from "./material-data.js";
+import {industrialMaterial,INDUSTRIAL_KINDS} from "./industrial-data.js";
 import {checkTarget} from "./recovery.js";
 export function materialMaps(kind,size,owned,anisotropy){
- const data=makeMaterialData(kind,size);
+ const data=INDUSTRIAL_KINDS.includes(kind)?industrialMaterial(kind,size):makeMaterialData(kind,size);
  const texture=(bytes,srgb=false)=>{
   const t=new T.DataTexture(bytes,size,size,T.RGBAFormat,T.UnsignedByteType);
   t.colorSpace=srgb?T.SRGBColorSpace:T.NoColorSpace;t.channel=0;

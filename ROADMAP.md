@@ -1,24 +1,28 @@
 # BlackSector — development roadmap
 
-**Status:** planning. Versions are proposed release candidates, not published releases. PR labels below indicate intended sequence; GitHub assigns actual numbers.
+**Status:** planning. Versions are proposed release candidates, not published releases. Merged PRs are recorded for history; later milestones are proposed.
 
-| Planned PR | Milestone | Target | Deliverable |
-| --- | --- | --- | --- |
-| 1 | BS-000 — Foundation | documentation | Banner, design contract, donor inventory and missions |
-| 2 | BS-001 — First Sector | v0.1.0 | One polished combat room, seeded facility generator, one weapon/enemy and extraction |
-| 3 | BS-002 — The Armoury | v0.2.0 | Four native 3D viewmodels, distinct weapon feel, sounds and tuning |
-| 4 | BS-003 — Hostile Machines | v0.3.0 | Three distinct enemy roles, encounters, readable damage and supplies |
-| 5 | BS-004 — Visual Overdrive | v0.4.0 | Procedural PBR materials, lighting/shadows, effects and quality profiles |
-| 6 | BS-005 — Sonic Assault | v0.5.0 | Positional audio, procedural ambience and original industrial soundtrack |
-| 7 | BS-006 — Sector Variations | v0.6.0 | More room templates and facility themes, difficulty and pacing |
-| 8 | BS-007 — Playability First | v0.9.0 | Balance, device alternatives, offline packaging, native GPU qualification and replay verification |
-| 9 | BS-008 — BlackSector | v1.0.0 | Owner-approved, tested standalone game |
+| Milestone | Target | Deliverable |
+| --- | --- | --- |
+| BS-000 — Foundation | documentation | Banner, design contract, donor inventory and missions (PR #1) |
+| BS-001 — First Sector | v0.1.0 | Playable room and seeded facilities (PRs #2–3) |
+| BS-002 — The Armoury | v0.2.0 | Four native viewmodels, weapon feel and tuning (PR #4) |
+| BS-003 — Hostile Machines | v0.3.0 | Three roles, encounters and supplies (PR #5) |
+| BS-004 — Visual Overdrive | v0.4.0 | Procedural PBR, HDR, shadows and profiles (PR #6) |
+| BS-005 — The Industrial Complex | v0.5.0 | Distinct floors, ceilings, room architecture, environmental modules and weapon finishes |
+| BS-006 — Generation II | v0.6.0 | Larger complete facilities, branching routes, doors, architectural landmarks and automap |
+| BS-007 — Sonic Assault | v0.7.0 | Positional audio, footsteps, machinery ambience and original industrial music |
+| BS-008 — The Combat Experience | v0.8.0 | Further weapon detail, enemy destruction, animation and balancing |
+| BS-009 — Playability First | v0.9.0 | Performance, controller/touch alternatives, accessibility, offline packaging and native GPU qualification |
+| BS-010 — BlackSector | v1.0.0 | Owner-approved standalone procedural FPS |
+
+The owner approved bringing environment design ahead of audio following the BS-004 Ultra-mode playthrough. The former BS-005 Sonic Assault is deferred to BS-007; former Sector Variations expands into BS-006. Earlier merges are not automatically qualified releases. BS-005 builds a visual vocabulary on the existing topology; BS-006 must qualify the 64×64 FPSJS navigation, 256-solid and 16-actor combat constraints or use bounded connected sectors before expanding geometry.
 
 ## Sequencing
 
 PR 2 starts with a fixed, polished combat-room fixture, then uses the same scene and gameplay path for generated facilities. This is one small vertical slice, not a separate generator-only tech demo. See [BS-001](docs/missions/BS-001.md) and the [generator contract](docs/PROCEDURAL-GENERATION.md).
 
-PR 3 builds on that exact playable baseline. See [BS-002](docs/missions/BS-002.md). Do not import all four weapons before one feels good.
+BS-002 builds on that exact playable baseline. See [BS-002](docs/missions/BS-002.md). Do not import all four weapons before one feels good.
 
 Each subsequent PR must preserve the prior playable loop, pass targeted technical gates and receive explicit owner playability acceptance for the exact current baseline commit and package SHA-256 before the next implementation milestone, and for the exact candidate before release (see docs/PLAYABILITY.md). Fix failures instead of masking them with new features. Later milestones may be reordered or removed by the owner. No automatic tagging.
 

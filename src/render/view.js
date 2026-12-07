@@ -7,6 +7,8 @@ import {materialMaps,industrialEnvironment} from "./materials.js";
 import {Bloom} from "./bloom.js";
 import {setupHDR,drawWithFallback} from "./recovery.js";
 import {ImpactFX} from "./impact-fx.js";
+import {installIndustrial,animateIndustrial} from "./industrial-view.js";
+import {FAMILIES} from "./industrial-data.js";
 import {createHostileRig,hostileGeometries,updateHostileRig} from "./hostile-view.js";
 const mat=(color,metalness=.3,roughness=.6,extra={})=>new T.MeshStandardMaterial({color,metalness,roughness,...extra});
 function surface(floor){
@@ -34,7 +36,7 @@ export class View{
     mats={wall:make("#b5bec4",.48,.64,{map:wall}),floor:make("#949da1",.4,.76,{map:floor}),ceiling:make("#434b53",.3,.82),cover:make("#81715e",.6,.5)};
    }else{
     const anisotropy=this.renderer.capabilities.getMaxAnisotropy();
-    mats=Object.fromEntries(["wall","floor","ceiling","cover"].map(kind=>[kind,make("#e4e8eb",1,1,materialMaps(kind,this.profile.texture,this.textures,anisotropy))]));
+    mats=Object.fromEntries(["wall","cover"].map(kind=>[kind,make("#e4e8eb",1,1,materialMaps(kind,this.profile.texture,this.textures,anisotropy))]));
    }
    setupHDR(this,()=>new Bloom(this.renderer,this.profile.bloom),()=>industrialEnvironment(this.renderer));
    const dark=make("#21292f",.75,.4),steel=make("#687781",.65,.36),amber=make("#b87832",.3,.45,{emissive:"#ffad55",emissiveIntensity:1.5}),red=make("#d33320",.25,.45,{emissive:"#ff392a",emissiveIntensity:2}),green=make("#328d73",.3,.4,{emissive:"#45ffc2",emissiveIntensity:1.3});
@@ -43,14 +45,21 @@ export class View{
     for(let i=0;i<uv.count;i++){const f=Math.floor(i/4);const u=f<2?size[2]:size[0],v=f===2||f===3?size[2]:size[1];uv.setXY(i,uv.getX(i)*u,uv.getY(i)*v);}
     this.geos.add(g);const mesh=new T.Mesh(g,m);mesh.position.set(...pos);mesh.castShadow=shadows;mesh.receiveShadow=shadows;parent.add(mesh);return mesh;
    };
-   for(const b of run.world.boxes)box(b.center,b.size,mats[b.material]);
+   for(const b of run.world.boxes){if(this.profile.texture>0&&(b.material==="floor"||b.material==="ceiling"))continue;box(b.center,b.size,mats[b.material]);}
+   this.industrial=this.profile.texture>0?installIndustrial(this,run,make,box):null;
+   Object.assign(this.metrics,{industrial:!!this.industrial,roomFamilies:this.industrial?new Set(this.industrial.plan.rooms.map(p=>p.family)).size:0,surfacePatches:this.industrial?.plan.patches.length??0,wallPanels:this.industrial?.plan.mounts.length??0});
    this.scene.add(new T.HemisphereLight("#bad1e5","#343038",1.7));
    this.key=new T.PointLight("#d8e9ff",15,13,2);this.key.position.set(0,.35,-.5);this.camera.add(this.key);
    this.lights=[];
    for(const d of run.level.details){const room=run.level.rooms.find(r=>r.id===d.room);const x=room.cx+.5,z=room.cz+.5;
-    box([x,3.13,z],[2.7,.11,.33],dark);box([x,3.06,z],[2.5,.055,.21],amber);
-    const light=new T.PointLight(d.accent%2?"#ffb56a":"#b7ddff",38,13,2);light.position.set(x,2.91,z);this.scene.add(light);this.lights.push(light);
-    for(const dx of [-1.3,1.3])box([x+dx,2.99,z],[.13,.14,Math.max(2,room.h-2)],steel);
+    const themed=this.industrial?.plan.rooms.find(p=>p.id===room.id);
+    if(!themed){box([x,3.13,z],[2.7,.11,.33],dark);box([x,3.06,z],[2.5,.055,.21],amber);
+     for(const dx of [-1.3,1.3])box([x+dx,2.99,z],[.13,.14,Math.max(2,room.h-2)],steel);
+    }else{
+     box([x,3.08,z+1.05],[1.7,.18,.27],dark);
+     box([x,2.975,z+1.05],[1.48,.035,.18],amber, this.scene,false);
+    }
+    const light=new T.PointLight(themed?FAMILIES[themed.family].light:d.accent%2?"#ffb56a":"#b7ddff",38,13,2);light.position.set(x,2.91,z);this.scene.add(light);this.lights.push(light);
    }
    this.shadow=new T.SpotLight("#c7e0ff",45,24,.58,.6,2);this.shadow.position.set(0,.25,-.2);this.shadow.target.position.set(0,0,-8);this.shadow.castShadow=this.profile.shadow>0;const shadowSize=Math.min(this.profile.shadow||1024,this.renderer.capabilities.maxTextureSize);this.shadow.shadow.mapSize.set(shadowSize,shadowSize);this.shadow.shadow.bias=-.0003;this.camera.add(this.shadow,this.shadow.target);
    this.enemies=new Map();
@@ -70,6 +79,7 @@ export class View{
    box([run.level.exit[0],.025,run.level.exit[1]],[1.4,.04,1.4],green);
    this.weapons=new Map();
    const flashGeo=new T.SphereGeometry(.12,8,6);this.geos.add(flashGeo);
+   const weaponMaps=this.industrial?Object.fromEntries(["weapon-metal","weapon-grip"].map(kind=>[kind,materialMaps(kind,this.profile.texture,this.textures,this.renderer.capabilities.getMaxAnisotropy())])):null;
    for(const [id,model] of Object.entries(MODELS)){
     const group=new T.Group();this.camera.add(group);group.scale.setScalar(model.scale);group.visible=false;
     const cells=[],flashes=[],flashMat=make(model.energy,.2,.4,{emissive:model.energy,emissiveIntensity:3});
@@ -78,7 +88,10 @@ export class View{
      const shape=new T.Shape(),pts=[[-u+k,-v],[u-k,-v],[u,-v+k],[u,v-k],[u-k,v],[-u+k,v],[-u,v-k],[-u,-v+k]];
      pts.forEach(([x,y],i)=>i?shape.lineTo(x,y):shape.moveTo(x,y));shape.closePath();
      const geo=new T.ExtrudeGeometry(shape,{depth:l,bevelEnabled:false,steps:1});geo.translate(0,0,-l/2);this.geos.add(geo);
-     const mesh=new T.Mesh(geo,make(part.color,.75,.34,part.role==="emitter"?{emissive:part.color,emissiveIntensity:.65}:{}));mesh.position.set(part.center[0],part.center[1],-part.center[2]);group.add(mesh);
+     const grip=part.center[1]<-.24&&part.role!=="magazine";
+     const maps=weaponMaps?.[grip?"weapon-grip":"weapon-metal"];
+     const extra=part.role==="emitter"?{emissive:part.color,emissiveIntensity:.65}:maps?{...maps,normalScale:new T.Vector2(.28,.28)}:{};
+     const mesh=new T.Mesh(geo,make(part.color,maps&&part.role!=="emitter"?1:.75,maps&&part.role!=="emitter"?1:.34,extra));mesh.position.set(part.center[0],part.center[1],-part.center[2]);group.add(mesh);
      if(part.role==="magazine")cells.push({mesh,y:part.center[1]});
     }
     for(const anchor of model.muzzles){const flash=new T.Mesh(flashGeo,flashMat);flash.position.set(anchor[0],anchor[1],-anchor[2]);flash.visible=false;group.add(flash);flashes.push(flash);}
@@ -134,6 +147,7 @@ export class View{
    if(p){dot.position.set(...p.point);dot.material.color.set(p.part==="wall"?"#ffd188":"#ff4735");dot.material.opacity=1-(s.tick-p.tick)/13;dot.scale.setScalar(1+(s.tick-p.tick)*.12);}
   }
   for(const [id,m] of this.supplies)m.visible=!s.collected.includes(id);
+  animateIndustrial(this.industrial,s.tick);
   this.fx?.update(s);
   this.renderer.info.reset();
   drawWithFallback(this,settings);

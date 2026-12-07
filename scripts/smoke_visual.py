@@ -10,6 +10,8 @@ import subprocess
 import threading
 
 ROOT = Path(__file__).resolve().parents[1]
+PROFILES = ("classic", "low", "medium", "high", "ultra")
+SMOKE_MATRIX = tuple((profile, fixture) for fixture in (True, False) for profile in PROFILES)
 
 
 def require(condition, message):
@@ -45,7 +47,7 @@ def main():
 
                 page.route("**/*", route)
                 page.goto(origin + "/")
-                for profile, fixture in [(p, True) for p in ("classic", "low", "medium", "high", "ultra")] + [("classic", False), ("high", False)]:
+                for profile, fixture in SMOKE_MATRIX:
                     result = page.evaluate("""async ({profile,fixture}) => {
                         const {View}=await import('./src/render/view.js');
                         const {Session,idle,verifyReplay}=await import('./src/game/session.js');
@@ -54,7 +56,7 @@ def main():
                         canvas.id='visual-test';canvas.style.cssText='position:fixed;inset:0;width:100%;height:100%;z-index:100';
                         document.body.append(canvas);
                         const run=new Session(fixture?fixedFixture():generateLevel(2096).level),view=new View(canvas,run,profile);
-                        window.visualTest={canvas,view};
+                        window.visualTest={canvas,view,run};
                         const before=JSON.stringify(run.snapshot());
                         view.render(run.snapshot(),{exposure:1.25,light:15,bloom:1});
                         const unchanged=before===JSON.stringify(run.snapshot());
@@ -67,12 +69,30 @@ def main():
                             colors.add(pixel.slice(0,3).join(','));
                         }
                         const replayEqual=JSON.stringify(verifyReplay(run.replay()))===JSON.stringify(snapshot);
-                        return {profile,fixture,metrics:{...view.metrics},distinctColors:colors.size,glError:gl.getError(),unchanged,replayEqual,snapshot:JSON.stringify(snapshot)};
+                        let surfaces=null;
+                        if(view.industrial){
+                            const {assertRoomFamilies,assertSurfaceMaterials}=await import("./tests/support/industrial-contract.js");
+                            assertRoomFamilies(run.level,view.industrial.plan);
+                            surfaces=assertSurfaceMaterials(view.scene,view.industrial.plan,view.profile.texture);
+                        }
+                        return {profile,fixture,surfaces,metrics:{...view.metrics},distinctColors:colors.size,glError:gl.getError(),unchanged,replayEqual,snapshot:JSON.stringify(snapshot)};
                     }""", {"profile": profile, "fixture": fixture})
                     try:
                         require(result["unchanged"] and result["replayEqual"], "presentation changed simulation")
                         require(result["glError"] == 0 and result["distinctColors"] > 4, "invalid or blank WebGL frame")
                         require(result["metrics"]["calls"] > 0, "no draw calls")
+                        metrics = result["metrics"]
+                        require(metrics["industrial"] == (profile != "classic"), "industrial profile mismatch")
+                        if profile != "classic":
+                            require(metrics["surfacePatches"] > 0 and metrics["wallPanels"] > 0, "missing industrial surfaces or panels")
+                            require(metrics["roomFamilies"] == (1 if fixture else 5), "incorrect room family coverage")
+                            surfaces = result["surfaces"]
+                            require(surfaces["counts"] == {"floor": metrics["surfacePatches"], "ceiling": metrics["surfacePatches"]}, "surface assignment count mismatch")
+                            expected_floors = ["diamond", "tread"] if fixture else ["alloy", "concrete", "diamond", "grating", "resin", "tread"]
+                            expected_ceilings = ["duct", "ribbed"] if fixture else ["clean", "corrugated", "duct", "recessed", "ribbed", "vent"]
+                            require(surfaces["floorKinds"] == expected_floors and surfaces["ceilingKinds"] == expected_ceilings, "assembled material coverage mismatch")
+                        else:
+                            require(result["surfaces"] is None, "unexpected themed surfaces in Classic")
                         if profile in ("high", "ultra"):
                             metrics = result["metrics"]
                             if metrics["hdrStatus"] == "ready":
@@ -90,6 +110,26 @@ def main():
                         require(state == references[fixture], "profile-dependent simulation")
                         scene = "training" if fixture else "seed-2096"
                         page.locator("#visual-test").screenshot(path=str(args.evidence / f"{scene}-{profile}.png"))
+                        if profile == "ultra" and not fixture:
+                            rooms = page.evaluate("window.visualTest.view.industrial.plan.rooms.map(r => ({id:r.id,family:r.family}))")
+                            room_views = []
+                            for room in rooms:
+                                sample = page.evaluate("""id => {
+                                    const {run,view}=window.visualTest;
+                                    const before=JSON.stringify(run.snapshot()),s=structuredClone(run.snapshot());
+                                    const room=view.industrial.plan.rooms.find(r=>r.id===id);
+                                    const mount=view.industrial.plan.mounts.find(m=>m.room===id);
+                                    s.player.position=[room.cx,0,room.cz];
+                                    const yaw=Math.atan2(room.cx-mount.x,room.cz-mount.z);
+                                    s.aim.orientation=[0,Math.sin(yaw/2),0,Math.cos(yaw/2)];
+                                    view.render(s,{exposure:1.25,light:15,bloom:1});
+                                    const gl=view.renderer.getContext();
+                                    return {id,family:room.family,glError:gl.getError(),unchanged:JSON.stringify(run.snapshot())===before};
+                                }""", room["id"])
+                                require(sample["glError"] == 0 and sample["unchanged"], "room-view render failed or mutated simulation")
+                                page.locator("#visual-test").screenshot(path=str(args.evidence / f'room-{room["id"]}-{room["family"]}.png'))
+                                room_views.append(sample)
+                            result["roomViews"] = room_views
                         rows.append(result)
                     finally:
                         page.evaluate("""() => {
