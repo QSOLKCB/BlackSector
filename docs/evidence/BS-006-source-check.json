@@ -86,6 +86,53 @@
           "materials": 36
         }
       ]
+    },
+    {
+      "testedHead": "b4126b11de30820229d7287788533def68279ddb",
+      "runner": "isolated V8 transformed source loader with actual generation, map, Controls, Session and FPSJS; model of browser clock/input, not actual package WebGL",
+      "reviewCases": {
+        "passed": 3,
+        "failed": 0,
+        "mapVariants": 6,
+        "mapInjectedDefectsRejected": 3,
+        "forcedSelectionProbe": {
+          "generated": 0,
+          "blocked": true
+        }
+      },
+      "steeringModel": [
+        {
+          "seed": 2096,
+          "phase": "extracted",
+          "tick": 2663,
+          "health": 60.668567876194935,
+          "remaining": 0,
+          "shots": 13,
+          "kills": 12,
+          "gates": 2,
+          "moved": 2440,
+          "iterations": 443,
+          "replay": true
+        },
+        {
+          "seed": 0,
+          "phase": "extracted",
+          "tick": 3097,
+          "health": 100,
+          "remaining": 0,
+          "shots": 13,
+          "kills": 12,
+          "gates": 3,
+          "moved": 2910,
+          "iterations": 515,
+          "replay": true
+        }
+      ],
+      "limitations": [
+        "Full Playwright smoke and native Bun not executed",
+        "Browser primitives exercised on unrelated minimal local page only",
+        "Owner baseline PASS remains missing; production gate disabled; test-only candidate preview is not qualification"
+      ]
     }
   ],
   "runner": "isolated V8 transformed source loader, assertion, JSON clone, TextEncoder and AbortController shims, stub Canvas; actual pinned FPSJS/Combat3D and Three.js CPU objects; exact V8 version unavailable",
