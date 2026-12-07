@@ -54,7 +54,7 @@ def main():
                         canvas.id='visual-test';canvas.style.cssText='position:fixed;inset:0;width:100%;height:100%;z-index:100';
                         document.body.append(canvas);
                         const run=new Session(fixture?fixedFixture():generateLevel(2096).level),view=new View(canvas,run,profile);
-                        window.visualTest={canvas,view};
+                        window.visualTest={canvas,view,run};
                         const before=JSON.stringify(run.snapshot());
                         view.render(run.snapshot(),{exposure:1.25,light:15,bloom:1});
                         const unchanged=before===JSON.stringify(run.snapshot());
@@ -95,6 +95,26 @@ def main():
                         require(state == references[fixture], "profile-dependent simulation")
                         scene = "training" if fixture else "seed-2096"
                         page.locator("#visual-test").screenshot(path=str(args.evidence / f"{scene}-{profile}.png"))
+                        if profile == "ultra" and not fixture:
+                            rooms = page.evaluate("window.visualTest.view.industrial.plan.rooms.map(r => ({id:r.id,family:r.family}))")
+                            room_views = []
+                            for room in rooms:
+                                sample = page.evaluate("""id => {
+                                    const {run,view}=window.visualTest;
+                                    const before=JSON.stringify(run.snapshot()),s=structuredClone(run.snapshot());
+                                    const room=view.industrial.plan.rooms.find(r=>r.id===id);
+                                    const mount=view.industrial.plan.mounts.find(m=>m.room===id);
+                                    s.player.position=[room.cx,0,room.cz];
+                                    const yaw=Math.atan2(room.cx-mount.x,room.cz-mount.z);
+                                    s.aim.orientation=[0,Math.sin(yaw/2),0,Math.cos(yaw/2)];
+                                    view.render(s,{exposure:1.25,light:15,bloom:1});
+                                    const gl=view.renderer.getContext();
+                                    return {id,family:room.family,glError:gl.getError(),unchanged:JSON.stringify(run.snapshot())===before};
+                                }""", room["id"])
+                                require(sample["glError"] == 0 and sample["unchanged"], "room-view render failed or mutated simulation")
+                                page.locator("#visual-test").screenshot(path=str(args.evidence / f'room-{room["id"]}-{room["family"]}.png'))
+                                room_views.append(sample)
+                            result["roomViews"] = room_views
                         rows.append(result)
                     finally:
                         page.evaluate("""() => {

@@ -1,0 +1,64 @@
+{
+  "format": "blacksector.industrial-source-check.v1",
+  "baseline": "51b01f477f2a42fe53b2c5f8c7f6961e360f0fbf",
+  "testedHead": "6ac6d78ee6beb0e227d00958e78279173128c6ae",
+  "threeRevision": "180",
+  "runner": "isolated V8 transformed source loader with assertion and AbortController shims, actual Three.js CPU objects, stub Canvas and mocked renderer",
+  "tests": {
+    "industrial": {
+      "passed": 5,
+      "failed": 0
+    },
+    "visual": {
+      "passed": 10,
+      "failed": 0
+    }
+  },
+  "plans": {
+    "attempted": 1000,
+    "success": 1000,
+    "maxPatchesPerPlane": 25,
+    "checks": [
+      "five room families",
+      "deterministic",
+      "unchanged level",
+      "exact coverage",
+      "solid-backed panels"
+    ]
+  },
+  "materials": {
+    "recipes": 14,
+    "resolutions": [
+      128,
+      256
+    ],
+    "variants": 28,
+    "borderEquality": true,
+    "normalValidity": true
+  },
+  "assembly": [
+    {
+      "kind": "fixture",
+      "rootObjects": 24,
+      "textures": 15,
+      "geometries": 20,
+      "materials": 11,
+      "fans": 1
+    },
+    {
+      "kind": "generated",
+      "seed": 2096,
+      "rootObjects": 108,
+      "textures": 50,
+      "geometries": 83,
+      "materials": 30,
+      "fans": 2
+    }
+  ],
+  "limitations": [
+    "Not native Bun or WebGL",
+    "Canvas signage stubbed; no actual images/shader compilation",
+    "Assembly counts not GPU draw calls",
+    "No exact-package owner PASS"
+  ]
+}
