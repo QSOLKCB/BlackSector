@@ -52,6 +52,7 @@ export function attachParserOwnership(parser,scope,bitmaps,makeTexture){
   if(typeof original!=="function")throw Error("unsupported GLTFLoader parser seam: "+name);
   parser[name]=function(...args){
    const p=Promise.resolve(original.apply(this,args));
+   if(name==="loadGeometries")for(const entry of Object.values(this.primitiveCache??{}))track(entry.promise);
    return track(name==="loadTextureImage"?p.then(v=>{if(!v)throw Error("GLB: texture loading failed");return v;}):p);
   };
  }

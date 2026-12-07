@@ -66,7 +66,7 @@ export function inspectGLB(buffer,{sourceOnly=false,maxTextureSize=PREVIEW.dimen
   const v=index(views,a.bufferView,"accessor view"),width=components[a.type]*sizes[a.componentType],o=a.byteOffset??0,stride=v.byteStride??width;
   if(a.sparse||!width||!int(a.count,1,PREVIEW.triangles*3)||!int(o,0,v.byteLength)||stride<width||o+(a.count-1)*stride+width>v.byteLength)fail("accessor bounds");
   const component=sizes[a.componentType];
-  if(o%component||((v.byteOffset??0)+o)%component||stride%component||(v.byteStride!==undefined&&Math.ceil((o%stride+width)/stride)*stride>stride))fail("accessor alignment");
+  if(o%component||((v.byteOffset??0)+o)%component||stride%component||(v.byteStride!==undefined&&o%stride+width>stride))fail("accessor alignment");
   if(v.byteStride!==undefined&&stride!==width&&Math.floor(o/stride)*stride+a.count*stride>v.byteLength)fail("interleaved accessor bounds");
  }
  const meshes=array(g.meshes,128,"meshes"),nodes=array(g.nodes,PREVIEW.nodes,"nodes"),materials=array(g.materials??[],128,"materials");
@@ -158,7 +158,7 @@ export function budgetIssues(report,category){
  return issues;
 }
 export function runtimeIssues(report,category,provenance){
- const issues=budgetIssues(report,category);
+ const issues=[...budgetIssues(report,category),...previewIssues(report)];
  // Evidence is a review record, not automatic legal clearance. No runtime loader
  // consumes this result yet. Unknown/non-redistributable assets stay local.
  if(!provenance||!["CC0-1.0","CC-BY-4.0","MIT","Apache-2.0","LicenseRef-Owner-Permission"].includes(provenance.licence)||!provenance.source||!provenance.author||!provenance.permissionEvidence||provenance.reviewed!==true)issues.push("redistribution review");

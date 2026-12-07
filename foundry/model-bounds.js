@@ -5,7 +5,7 @@ const ownership=new WeakMap();
 export function retainOwnership(root,scope){scope.own(root);ownership.set(root,scope);}
 export function disposeModel(root){
  const scope=ownership.get(root);
- if(scope){ownership.delete(root);scope.dispose();return;}
+ if(scope){scope.dispose();return;}
  const local=resourceScope();local.own(root);local.dispose();
 }
 export function normaliseModel(root,height=1.8){
