@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: Apache-2.0
 import * as T from "../../vendor/three/build/three.module.min.js";
 import {MODELS} from "../../assets/armoury.js";
+import {dropId} from "../game/hostiles.js";
 import {createHostileRig,hostileGeometries,updateHostileRig} from "./hostile-view.js";
 const mat=(color,metalness=.3,roughness=.6,extra={})=>new T.MeshStandardMaterial({color,metalness,roughness,...extra});
 function surface(floor){
@@ -50,7 +51,7 @@ export class View{
     const group=new T.Group();group.visible=false;this.scene.add(group);
     box([0,.12,0],[.36,.24,.36],dark,group);
     box([0,.25,0],[.29,.045,.29],e.role==="hunter"?green:amber,group);
-    this.dropMeshes.set("drop-"+e.id,group);
+    this.dropMeshes.set(dropId(e.id),group);
    }
    this.supplies=new Map();for(const s of run.level.supplies){const group=new T.Group();group.position.set(s.position[0],0,s.position[1]);this.scene.add(group);box([0,.16,0],[.48,.32,.48],dark,group);box([0,.33,0],[.4,.06,.4],amber,group);this.supplies.set(s.id,group);}
    box([run.level.exit[0],.025,run.level.exit[1]],[1.4,.04,1.4],green);

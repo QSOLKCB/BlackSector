@@ -3,7 +3,7 @@ import {compileLevel} from "../generation/world.js";
 import {Combat3D} from "./engine/combat3d.js";
 import {WeaponFeel} from "./engine/weapon-feel.js";
 import {admitArmoury,SENTINEL} from "./armoury.js";
-import {hostileRoster,ROLES,createBrain,planHostile,confirmHostileShot,canHostileFire,HEARING_RANGE} from "./hostiles.js";
+import {hostileRoster,ROLES,createBrain,planHostile,confirmHostileShot,canHostileFire,HEARING_RANGE,dropId} from "./hostiles.js";
 const STEP=1/60, MAX_TICKS=36000, DRY_FIRE_TICKS=12;
 const xyz=(p,y=0)=>[p[0],y,p[1]],xz=p=>[p[0],p[2]],distance=(a,b)=>Math.hypot(a[0]-b[0],a[1]-b[1]);
 export const idle=()=>({x:0,z:0,yaw:0,pitch:0,held:false,trigger:false,reload:false,interact:false,ads:false,cancel:false,select:-1});
@@ -74,14 +74,14 @@ export class Session{
    if(e.type==="elimination"&&e.source==="player")this.lastKill=current.tick;
    if(e.type==="death"&&this.brains.has(e.target)&&this.level.kind!=="fixture"){
     const actor=enemies.find(a=>a.id===e.target),role=ROLES[this.brains.get(e.target).role];
-    this.drops.push({id:"drop-"+e.target,position:xz(actor.position),kind:role.drop});
+    this.drops.push({id:dropId(e.target),position:xz(actor.position),kind:role.drop});
    }
   }
   this.feedback=this.feedback.slice(-24);
   if(player.health<=0)this.phase="dead";
   else{
    for(const supply of [...this.level.supplies,...this.drops])if(!this.collected.has(supply.id)&&distance(pos,supply.position)<.8){
-    const amount=supply.kind==="health"?this.combat.pickup("player","health",20):this.combat.pickup("player","ammo",supply.id.startsWith("drop-")?12:48,this.feel.profile().id);
+    const amount=supply.kind==="health"?this.combat.pickup("player","health",20):this.combat.pickup("player","ammo",supply.id.startsWith("drop:")?12:48,this.feel.profile().id);
     if(amount>0){this.collected.add(supply.id);this.events.push({type:"supply",actor:"player",kind:supply.kind,amount});}
    }
    if(c.interact&&distance(pos,this.level.exit)<1.1&&enemies.every(e=>e.health===0))this.phase="extracted";

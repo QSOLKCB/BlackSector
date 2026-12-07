@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: Apache-2.0
 import {test,expect} from "bun:test";
 import {Session,idle,verifyReplay} from "../src/game/session.js";
-import {ROLES,hostileRoster,createBrain,planHostile,sightClear,canHostileFire,MEMORY_TICKS} from "../src/game/hostiles.js";
+import {ROLES,hostileRoster,createBrain,planHostile,sightClear,canHostileFire,MEMORY_TICKS,dropId} from "../src/game/hostiles.js";
 import {fixedFixture,generateLevel,validateLevel} from "../src/generation/level.js";
 import {compileLevel} from "../src/generation/world.js";
 
@@ -83,12 +83,68 @@ test("generated enemy defeat creates exactly one bounded drop and pickup cannot 
  run.feel.setAim(-Math.PI/2,0);
  run.step({...idle(),select:2});
  for(let i=0;i<25;i++)run.step(idle());
+ const aimAt=xz(run.snapshot().enemies.find(e=>e.id===enemy.id));
+ run.feel.setAim(Math.atan2(p[0]-aimAt[0],p[1]-aimAt[1]),0);
  const killed=run.step({...idle(),trigger:true});
  expect(killed.enemies.find(e=>e.id===enemy.id).health).toBe(0);
- expect(killed.drops.filter(d=>d.id==="drop-"+enemy.id).length).toBe(1);
- const drop=killed.drops.find(d=>d.id==="drop-"+enemy.id);
+ expect(killed.drops.filter(d=>d.id===dropId(enemy.id)).length).toBe(1);
+ const drop=killed.drops.find(d=>d.id===dropId(enemy.id));
  run.combat.setPoses([{id:"player",position:[drop.position[0],0,drop.position[1]],height:1.8}]);
  const collected=run.step(idle());expect(collected.collected.includes(drop.id)).toBe(true);
  const after=run.step(idle());expect(after.timer.reserve).toBe(collected.timer.reserve);
  expect(after.drops.filter(d=>d.id===drop.id).length).toBe(1);
+});
+
+test("close visible enemies retreat with bounded speed and stop inside the spacing band",()=>{
+ for(const role of Object.keys(ROLES)){
+  const l=corridor(3),w=compileLevel(l),solids=w.boxes.map((b,i)=>({id:"b-"+i,box:{min:[...b.min],max:[...b.max]}}));
+  const at=[7.5,16.5],player=role==="hunter"?[6.5,16.5]:l.spawn;
+  const brain=createBrain({...l.enemies[0],role});
+  const p=planHostile(brain,{floor:w.floor,solids,at,player,tick:0});
+  const next=w.floor.move(at,p.delta);
+  expect(distance(next,player)).toBeGreaterThan(distance(at,player));
+  expect(Math.hypot(...p.delta)<=ROLES[role].speed/60+1e-10).toBe(true);
+  expect(w.floor.clear(at,next)).toBe(true);
+  const spaced=[player[0]+ROLES[role].preferred,player[1]];
+  expect(planHostile(brain,{floor:w.floor,solids,at:spaced,player,tick:1}).delta).toEqual([0,0]);
+ }
+});
+test("retreat along a wall uses a clear side step rather than crossing the wall",()=>{
+ const l=corridor(35),w=compileLevel(l),solids=w.boxes.map((b,i)=>({id:"b-"+i,box:{min:[...b.min],max:[...b.max]}}));
+ const at=[45.699,16.5],player=[42.699,16.5],brain=createBrain({...l.enemies[0],role:"sentinel"});
+ expect(w.floor.clear(at,[at[0]+ROLES.sentinel.speed/60,at[1]])).toBe(false);
+ const p=planHostile(brain,{floor:w.floor,solids,at,player,tick:0});
+ const next=at.map((v,i)=>v+p.delta[i]);
+ expect(w.floor.clear(at,next)).toBe(true);
+ expect(distance(next,player)).toBeGreaterThan(distance(at,player));
+ expect(Math.abs(p.delta[1])).toBeGreaterThan(0);
+});
+test("authored supply matching old derived ID stays independent of generated drop and keeps full ammo value",()=>{
+ const level=structuredClone(generateLevel(0).level),enemy=hostileRoster(level).find(e=>e.role==="sentinel");
+ level.supplies[0].id="drop-"+enemy.id;
+ validateLevel(level);
+ const run=new Session(level),p=xz(run.snapshot().player),target=[p[0]+1,p[1]];
+ expect(run.world.floor.clear(p,target)).toBe(true);
+ const supply=level.supplies[0];
+ run.combat.setPoses([{id:"player",position:[supply.position[0],0,supply.position[1]],height:1.8}]);
+ const before=run.snapshot().timer.reserve;
+ const picked=run.step(idle());
+ expect(picked.collected.includes(supply.id)).toBe(true);
+ expect(picked.timer.reserve-before).toBe(48);
+ run.combat.setPoses([{id:"player",position:[p[0],0,p[1]],height:1.8},{id:enemy.id,position:[target[0],0,target[1]],height:1.8}]);
+ run.step({...idle(),select:2});
+ for(let i=0;i<25;i++)run.step(idle());
+ const aimAt=xz(run.snapshot().enemies.find(e=>e.id===enemy.id));
+ run.feel.setAim(Math.atan2(p[0]-aimAt[0],p[1]-aimAt[1]),0);
+ const killed=run.step({...idle(),trigger:true});
+ const drop=killed.drops.find(d=>d.id===dropId(enemy.id));
+ expect(!!drop).toBe(true);
+ expect(killed.collected.includes(drop.id)).toBe(false);
+ const reserve=killed.timer.reserve;
+ run.combat.setPoses([{id:"player",position:[drop.position[0],0,drop.position[1]],height:1.8}]);
+ const after=run.step(idle());
+ expect(after.collected.includes(drop.id)).toBe(true);
+ expect(after.collected.includes(supply.id)).toBe(true);
+ expect(after.timer.reserve-reserve).toBe(12);
+ expect(run.step(idle()).timer.reserve).toBe(after.timer.reserve);
 });
