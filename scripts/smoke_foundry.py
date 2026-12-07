@@ -55,6 +55,15 @@ def main():
                 with page.expect_download() as download:
                     page.click("#export")
                 require(json.loads(Path(download.value.path()).read_text())["triangles"] == 4, "inspection export invalid")
+                pixels = page.evaluate("""() => new Promise(resolve => requestAnimationFrame(() => {
+                    const canvas=document.querySelector("#view"),gl=canvas.getContext("webgl2"),colors=new Set(),pixel=new Uint8Array(4);
+                    for(let y=1;y<10;y++)for(let x=1;x<10;x++){
+                        gl.readPixels(Math.floor(canvas.width*x/10),Math.floor(canvas.height*y/10),1,1,gl.RGBA,gl.UNSIGNED_BYTE,pixel);
+                        colors.add(pixel.slice(0,3).join(","));
+                    }
+                    resolve({colors:colors.size,error:gl.getError()});
+                }))""")
+                require(pixels["colors"] > 2 and pixels["error"] == 0, "blank or invalid preview frame")
                 page.locator("#view").screenshot(path=str(args.evidence / "original-fixture.png"))
                 if args.asset:
                     page.locator("#file").set_input_files(str(args.asset.resolve()))

@@ -11,7 +11,7 @@ scene.add(new T.HemisphereLight("#d6eaff","#45403a",2));
 const key=new T.DirectionalLight("#fff1dd",3);key.position.set(4,6,5);scene.add(key);
 const rim=new T.DirectionalLight("#78bdff",2);rim.position.set(-4,2,-5);scene.add(rim);
 const grid=new T.GridHelper(8,16,"#7894a3","#3a4f58");scene.add(grid);
-const envelope=new T.LineSegments(new T.EdgesGeometry(new T.BoxGeometry(.7,1.8,.7)),new T.LineBasicMaterial({color:"#f8b96c"}));envelope.position.y=.9;scene.add(envelope);
+const envelopeBox=new T.BoxGeometry(.7,1.8,.7),envelope=new T.LineSegments(new T.EdgesGeometry(envelopeBox),new T.LineBasicMaterial({color:"#f8b96c"}));envelopeBox.dispose();envelope.position.y=.9;scene.add(envelope);
 function clear(){
  if(box){scene.remove(box);box.geometry.dispose();box.material.dispose();box=null;}
  if(model){scene.remove(model.group);disposeModel(model.group);model=null;}
