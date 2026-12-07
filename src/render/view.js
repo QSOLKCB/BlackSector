@@ -47,6 +47,7 @@ export class View{
    };
    for(const b of run.world.boxes){if(this.profile.texture>0&&(b.material==="floor"||b.material==="ceiling"))continue;box(b.center,b.size,mats[b.material]);}
    this.industrial=this.profile.texture>0?installIndustrial(this,run,make,box):null;
+   Object.assign(this.metrics,{industrial:!!this.industrial,roomFamilies:this.industrial?new Set(this.industrial.plan.rooms.map(p=>p.family)).size:0,surfacePatches:this.industrial?.plan.patches.length??0,wallPanels:this.industrial?.plan.mounts.length??0});
    this.scene.add(new T.HemisphereLight("#bad1e5","#343038",1.7));
    this.key=new T.PointLight("#d8e9ff",15,13,2);this.key.position.set(0,.35,-.5);this.camera.add(this.key);
    this.lights=[];
@@ -87,7 +88,7 @@ export class View{
      const shape=new T.Shape(),pts=[[-u+k,-v],[u-k,-v],[u,-v+k],[u,v-k],[u-k,v],[-u+k,v],[-u,v-k],[-u,-v+k]];
      pts.forEach(([x,y],i)=>i?shape.lineTo(x,y):shape.moveTo(x,y));shape.closePath();
      const geo=new T.ExtrudeGeometry(shape,{depth:l,bevelEnabled:false,steps:1});geo.translate(0,0,-l/2);this.geos.add(geo);
-     const grip=part.role==="magazine"||part.color==="#20272b"||part.color==="#1f2529";
+     const grip=part.center[1]<-.24&&part.role!=="magazine";
      const maps=weaponMaps?.[grip?"weapon-grip":"weapon-metal"];
      const extra=part.role==="emitter"?{emissive:part.color,emissiveIntensity:.65}:maps?{...maps,normalScale:new T.Vector2(.28,.28)}:{};
      const mesh=new T.Mesh(geo,make(part.color,maps&&part.role!=="emitter"?1:.75,maps&&part.role!=="emitter"?1:.34,extra));mesh.position.set(part.center[0],part.center[1],-part.center[2]);group.add(mesh);

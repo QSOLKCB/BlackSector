@@ -40,7 +40,28 @@ export function industrialPlan(level){
   }
   previous=next;
  }
- return {rooms,patches,width,height};
+ // Mount panels only on a continuous, full-height solid wall beside a room.
+ // Choose one two-cell span per axis, never a doorway.
+ const walls=new Uint8Array(width*height);
+ for(const b of level.solids)if(b.material==="wall"){
+  const [cx,,cz]=b.center,[w,,depth]=b.size;
+  for(let z=cz-depth/2;z<cz+depth/2;z++)for(let x=cx-w/2;x<cx+w/2;x++)walls[z*width+x]=1;
+ }
+ const solid=(x,z)=>x>=0&&x<width&&z>=0&&z<height&&walls[z*width+x]===1;
+ const mounts=[];
+ for(const room of rooms){
+  const options=[[],[]];
+  for(let x=room.x;x<room.x+room.w-1;x++){
+   if(solid(x,room.z-1)&&solid(x+1,room.z-1))options[0].push({x:x+1,z:room.z+.002,yaw:0});
+   if(solid(x,room.z+room.h)&&solid(x+1,room.z+room.h))options[0].push({x:x+1,z:room.z+room.h-.002,yaw:Math.PI});
+  }
+  for(let z=room.z;z<room.z+room.h-1;z++){
+   if(solid(room.x-1,z)&&solid(room.x-1,z+1))options[1].push({x:room.x+.002,z:z+1,yaw:Math.PI/2});
+   if(solid(room.x+room.w,z)&&solid(room.x+room.w,z+1))options[1].push({x:room.x+room.w-.002,z:z+1,yaw:-Math.PI/2});
+  }
+  for(const choices of options)if(choices.length)mounts.push({...choices[Math.floor(choices.length/2+room.variant)%choices.length],room:room.id});
+ }
+ return {rooms,patches,mounts,width,height};
 }
 export const FLOOR_KINDS=Object.freeze(Object.values(FAMILIES).map(f=>f.floor));
 export const CEILING_KINDS=Object.freeze(Object.values(FAMILIES).map(f=>f.ceiling));

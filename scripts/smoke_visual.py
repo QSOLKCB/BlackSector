@@ -45,7 +45,7 @@ def main():
 
                 page.route("**/*", route)
                 page.goto(origin + "/")
-                for profile, fixture in [(p, True) for p in ("classic", "low", "medium", "high", "ultra")] + [("classic", False), ("high", False)]:
+                for profile, fixture in [(p, True) for p in ("classic", "low", "medium", "high", "ultra")] + [("classic", False), ("high", False), ("ultra", False)]:
                     result = page.evaluate("""async ({profile,fixture}) => {
                         const {View}=await import('./src/render/view.js');
                         const {Session,idle,verifyReplay}=await import('./src/game/session.js');
@@ -73,6 +73,11 @@ def main():
                         require(result["unchanged"] and result["replayEqual"], "presentation changed simulation")
                         require(result["glError"] == 0 and result["distinctColors"] > 4, "invalid or blank WebGL frame")
                         require(result["metrics"]["calls"] > 0, "no draw calls")
+                        metrics = result["metrics"]
+                        require(metrics["industrial"] == (profile != "classic"), "industrial profile mismatch")
+                        if profile != "classic":
+                            require(metrics["surfacePatches"] > 0 and metrics["wallPanels"] > 0, "missing industrial surfaces or panels")
+                            require(metrics["roomFamilies"] == (1 if fixture else 5), "incorrect room family coverage")
                         if profile in ("high", "ultra"):
                             metrics = result["metrics"]
                             if metrics["hdrStatus"] == "ready":

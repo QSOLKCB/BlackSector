@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: Apache-2.0
-// Original room-specific presentation, restricted to overhead clearance or existing cover.
+// Original room-specific presentation: overhead, flush wall and existing cover details.
 import * as T from "../../vendor/three/build/three.module.min.js";
 import {FAMILIES,industrialPlan} from "./industrial-data.js";
 import {materialMaps} from "./materials.js";
@@ -31,14 +31,22 @@ export function installIndustrial(view,run,make,box){
  const dark=make("#242d34",.55,.66),steel=make("#65727a",.72,.46),yellow=make("#b9873f",.22,.65);
  const signal=make("#d5dfe3",.1,.45,{emissive:"#91dbed",emissiveIntensity:1.2});
  const signs=new Map();
- const signMaterial=(text,color)=>{
+ const signMaterial=(text,color,diagram="")=>{
+  const key=text+":"+color+":"+diagram;
+  if(signs.has(key))return signs.get(key);
   const canvas=document.createElement("canvas");canvas.width=512;canvas.height=128;
   const ctx=canvas.getContext("2d");if(!ctx)throw Error("sign canvas unavailable");
   ctx.fillStyle="#101a21";ctx.fillRect(0,0,512,128);ctx.strokeStyle=color;ctx.lineWidth=5;ctx.strokeRect(4,4,504,120);
-  ctx.fillStyle=color;ctx.font="bold 30px monospace";ctx.textAlign="center";ctx.textBaseline="middle";ctx.fillText(text,256,58);
-  ctx.fillStyle="#93a4ac";ctx.font="16px monospace";ctx.fillText("BLACKSECTOR / INDUSTRIAL",256,97);
+  ctx.fillStyle=color;ctx.font="bold 30px monospace";ctx.textAlign="center";ctx.textBaseline="middle";ctx.fillText(text,256,35);
+  if(diagram){
+   ctx.strokeStyle=color;ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(22,76);
+   for(let i=0;i<20;i++)ctx.lineTo(22+i*13,76+(i%3-1)*((i+diagram.length)%5)*3);
+   ctx.stroke();
+   for(let j=0;j<5;j++){ctx.fillStyle=j===4?"#d58a4d":color;ctx.fillRect(307+j*34,59,24,16+(j%3)*8);}
+  }
+  ctx.fillStyle="#93a4ac";ctx.font="16px monospace";ctx.fillText(diagram||"BLACKSECTOR / INDUSTRIAL",256,106);
   const tex=new T.CanvasTexture(canvas);tex.colorSpace=T.SRGBColorSpace;owned.add(tex);
-  const m=new T.MeshBasicMaterial({map:tex,side:T.DoubleSide,toneMapped:false});view.mats.add(m);signs.set(text,m);return m;
+  const m=new T.MeshBasicMaterial({map:tex,side:T.FrontSide,toneMapped:false});view.mats.add(m);signs.set(key,m);return m;
  };
  // Cylinder geometries shared across the entire facility. No frame-time allocations.
  const pipeGeo=new T.CylinderGeometry(1,1,1,12);view.geos.add(pipeGeo);
@@ -81,26 +89,34 @@ export function installIndustrial(view,run,make,box){
   // Overhead sign, above the player and clear of the firing-height silhouette.
   const text=room.number+" / "+(room.role==="entry"?"ACCESS":room.role==="exit"?"EXTRACTION":family.label);
   const signGeo=new T.PlaneGeometry(2.2,.55);view.geos.add(signGeo);
-  const sign=new T.Mesh(signGeo,signMaterial(text,family.light));
-  sign.position.set(x,2.76,z-.85);view.scene.add(sign);
+  for(const side of [-1,1]){
+   const sign=new T.Mesh(signGeo,signMaterial(text,family.light));
+   sign.position.set(x,2.76,z-.85+side*.006);sign.rotation.y=side<0?Math.PI:0;view.scene.add(sign);
+  }
  }
- // Existing 1m cover boxes are the only floor-standing machinery. Add insets
- // inside their existing footprint and height, never alter collision bounds.
+ const diagrams={machine:"TURBINE / DRIVE STATUS",cargo:"CARGO / INVENTORY",reactor:"REACTOR / CORE OUTPUT",control:"CONTROL / SYSTEM ONLINE",laboratory:"LAB / CONTAINMENT"};
+ const wallGeo=new T.PlaneGeometry(1.85,.68);view.geos.add(wallGeo);
+ for(const mount of plan.mounts){
+  const room=plan.rooms.find(p=>p.id===mount.room),family=FAMILIES[room.family];
+  const panel=new T.Mesh(wallGeo,signMaterial(family.label,family.light,diagrams[room.family]));
+  panel.position.set(mount.x,1.95,mount.z);panel.rotation.y=mount.yaw;view.scene.add(panel);
+ }
+ // Existing 1m cover boxes are the only floor-standing machinery. Surface
+ // panels sit just off the solid face to avoid z-fighting; no new obstacles.
  for(const b of run.world.boxes){
   if(b.material!=="cover")continue;
   const [x,y,z]=b.center,[w,h,d]=b.size;
   const room=plan.rooms.find(p=>x>=p.x&&x<p.x+p.w&&z>=p.z&&z<p.z+p.h);
   const family=room?.family??"cargo";
-  // Replace cover box with same bounds elsewhere; these decorative surfaces
-  // are coincident-free panels recessed in a shallow visual casing.
+  // Keep the existing solid cover casing and add a flush diagnostic face.
   const front=new T.PlaneGeometry(w*.68,h*.44);view.geos.add(front);
   const label=family==="reactor"?"POWER":family==="laboratory"?"CONTAINMENT":"SERVICE";
   for(const side of [-1,1]){
-   const panel=new T.Mesh(front,signMaterial(label,"#e2b775"));
+   const panel=new T.Mesh(front,signMaterial(label,"#e2b775","MACHINE / STATUS"));
    panel.position.set(x,y,z+side*(d/2+.001));panel.rotation.y=side<0?Math.PI:0;view.scene.add(panel);
   }
  }
- return {plan,fans,material};
+ return {plan,fans,material,textureFamilies:cache.size,signTextures:signs.size};
 }
 export function animateIndustrial(state,tick){
  if(!state)return;
