@@ -1,0 +1,108 @@
+#!/usr/bin/env python3
+# SPDX-License-Identifier: Apache-2.0
+"""Opt-in visual qualification; uses actual WebGL and unchanged command replay."""
+import argparse
+from functools import partial
+from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
+import json
+from pathlib import Path
+import subprocess
+import threading
+
+ROOT = Path(__file__).resolve().parents[1]
+
+
+def require(condition, message):
+    if not condition:
+        raise RuntimeError(message)
+
+
+def main():
+    from playwright.sync_api import sync_playwright
+    parser = argparse.ArgumentParser()
+    parser.add_argument("--evidence", required=True, type=Path)
+    args = parser.parse_args()
+    args.evidence.mkdir(parents=True, exist_ok=True)
+    server = ThreadingHTTPServer(("127.0.0.1", 0), partial(SimpleHTTPRequestHandler, directory=str(ROOT)))
+    threading.Thread(target=server.serve_forever, daemon=True).start()
+    origin = f"http://127.0.0.1:{server.server_port}"
+    errors, external, rows = [], [], []
+    reference = None
+    try:
+        with sync_playwright() as pw:
+            browser = pw.chromium.launch(args=["--enable-unsafe-swiftshader"])
+            try:
+                page = browser.new_page(viewport={"width": 1280, "height": 720}, device_scale_factor=1)
+                page.on("pageerror", lambda e: errors.append(str(e)))
+                page.on("console", lambda msg: errors.append(msg.text) if msg.type == "error" else None)
+
+                def route(req):
+                    if req.request.url.startswith(origin + "/"):
+                        req.continue_()
+                    else:
+                        external.append(req.request.url)
+                        req.abort()
+
+                page.route("**/*", route)
+                page.goto(origin + "/")
+                for profile in ["classic", "low", "medium", "high", "ultra"]:
+                    result = page.evaluate("""async profile => {
+                        const {View}=await import('./src/render/view.js');
+                        const {Session,idle,verifyReplay}=await import('./src/game/session.js');
+                        const {fixedFixture}=await import('./src/generation/level.js');
+                        const canvas=document.createElement('canvas');
+                        canvas.id='visual-test';canvas.style.cssText='position:fixed;inset:0;width:100%;height:100%;z-index:100';
+                        document.body.append(canvas);
+                        const run=new Session(fixedFixture()),view=new View(canvas,run,profile);
+                        window.visualTest={canvas,view};
+                        const before=JSON.stringify(run.snapshot());
+                        view.render(run.snapshot(),{exposure:1.25,light:15,bloom:1});
+                        const unchanged=before===JSON.stringify(run.snapshot());
+                        for(let i=0;i<30;i++)run.step({...idle(),held:i<20});
+                        const snapshot=run.snapshot();
+                        view.render(snapshot,{exposure:1.25,light:15,bloom:1});
+                        const gl=view.renderer.getContext(),pixel=new Uint8Array(4),colors=new Set();
+                        for(let y=1;y<8;y++)for(let x=1;x<8;x++){
+                            gl.readPixels(Math.floor(canvas.width*x/8),Math.floor(canvas.height*y/8),1,1,gl.RGBA,gl.UNSIGNED_BYTE,pixel);
+                            colors.add(pixel.slice(0,3).join(','));
+                        }
+                        const replayEqual=JSON.stringify(verifyReplay(run.replay()))===JSON.stringify(snapshot);
+                        return {profile,metrics:{...view.metrics},distinctColors:colors.size,glError:gl.getError(),unchanged,replayEqual,snapshot:JSON.stringify(snapshot)};
+                    }""", profile)
+                    try:
+                        require(result["unchanged"] and result["replayEqual"], "presentation changed simulation")
+                        require(result["glError"] == 0 and result["distinctColors"] > 4, "invalid or blank WebGL frame")
+                        require(result["metrics"]["calls"] > 0, "no draw calls")
+                        if profile in ("high", "ultra"):
+                            require(result["metrics"]["activeBloom"], "HDR bloom unavailable; enhanced profile not qualified")
+                        else:
+                            require(not result["metrics"]["activeBloom"], "unexpected bloom")
+                        state = result.pop("snapshot")
+                        if reference is None:
+                            reference = state
+                        require(state == reference, "profile-dependent simulation")
+                        page.locator("#visual-test").screenshot(path=str(args.evidence / f"{profile}.png"))
+                        rows.append(result)
+                    finally:
+                        page.evaluate("""() => {
+                          const {canvas,view}=window.visualTest;
+                          view.dispose();view.dispose();
+                          canvas.remove();delete window.visualTest;
+                        }""")
+                require(not errors, f"Browser errors: {errors}")
+                require(not external, f"External requests: {external}")
+                receipt = {"head": subprocess.check_output(["git", "rev-parse", "HEAD"], cwd=ROOT, text=True).strip(),
+                           "dirty": subprocess.check_output(["git", "status", "--porcelain"], cwd=ROOT, text=True).strip(),
+                           "browser": browser.version, "profiles": rows, "errors": errors, "external": external,
+                           "renderer": "Headless Chromium; no native GPU performance claim"}
+                (args.evidence / "visual-smoke.json").write_text(json.dumps(receipt, indent=2) + "\n")
+                print(json.dumps(receipt))
+            finally:
+                browser.close()
+    finally:
+        server.shutdown()
+        server.server_close()
+
+
+if __name__ == "__main__":
+    main()
