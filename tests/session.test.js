@@ -28,3 +28,25 @@ test("idle player can die; terminal state is not stepped",()=>{
  const run=new Session(fixedFixture());for(let i=0;i<1800&&run.phase==="running";i++)run.step(idle());
  expect(run.phase).toBe("dead");const end=run.snapshot();expect(run.step(idle())).toEqual(end);
 });
+test("capture warp does not turn the camera, first deliberate movement and fresh click survive",()=>{
+ const c=new Controls();
+ c.lock(true);
+ c.look(0,0,1,false,325,325);
+ c.look(-325,-325,1,false,325,325);
+ c.down(0);
+ c.look(-325,-325,1,false,325,325);
+ c.up(0);
+ c.look(-325,-325,1,false,325,325);
+ expect(c.take().cancel).toBe(true);
+ const first=c.take();
+ expect([first.yaw,first.pitch,first.trigger]).toEqual([0,0,true]);
+ c.look(1,0,1,false,325,325);
+ expect(c.take().yaw).toBe(-.002);
+ c.look(-325,-325,1,false,325,325);
+ expect(c.take().yaw).toBe(.65);
+ c.lock(false);c.lock(true);
+ c.look(-326,-325,1,false,325,325);
+ expect(c.take().cancel).toBe(true);
+ const deliberate=c.take();
+ expect([deliberate.yaw,deliberate.pitch]).toEqual([.652,.65]);
+});

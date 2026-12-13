@@ -46,7 +46,7 @@ export function guideShift(run, s) {
 // update. Remove both wrappers before replay so it cannot count as input.
 export function observeShift(renderEvery=1) {
   const step = Session.prototype.step, render = View.prototype.render;
-  let run, state, pixels, keyFrame = false;
+  let run, state, pixels, initialAim, keyFrame = false;
   const frames = {renderEvery,requested:0,drawn:0};
   const counts = {moved:0,shots:0,hits:0,kills:0,interactions:0};
   const inputs = {KeyW:0, KeyE:0, Digit4:0, KeyM:0, look:0, fire:0};
@@ -82,6 +82,7 @@ export function observeShift(renderEvery=1) {
     return next;
   };
   View.prototype.render = function(s,settings) {
+    if (s.tick===0) initialAim = s.aim;
     frames.requested++;
     if (pixels && s.tick>24 && s.phase==="running" && !keyFrame && frames.requested%renderEvery) return;
     keyFrame = false;
@@ -101,7 +102,8 @@ export function observeShift(renderEvery=1) {
   };
   const read = ()=>({deck:run?.level.deck,seed:run?.level.requestedSeed,rooms:run?.level.rooms.length,
     phase:state?.phase,tick:state?.tick,health:state?.player.health,weapon:state?.weapon,
-    position:state?.player.position,yaw:state?.aim.yaw,mission:state?.mission,inputs,counts,pixels,frames});
+    position:state?.player.position,yaw:state?.aim.yaw,mission:state?.mission,inputs,counts,pixels,frames,
+    atInitialAim:!!initialAim && initialAim.yaw===state?.aim.yaw && initialAim.pitch===state?.aim.pitch});
   return {
     read,
     hint(){

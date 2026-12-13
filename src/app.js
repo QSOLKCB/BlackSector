@@ -154,7 +154,7 @@ document.addEventListener("mouseup",e=>controls.up(e.button));
 canvas.addEventListener("wheel",e=>{if(document.pointerLockElement!==canvas||!run||!e.deltaY)return;e.preventDefault();const selected=controls.select>=0?controls.select:run.snapshot().presentation.selected;controls.choose((selected+(e.deltaY>0?1:3))%4);},{passive:false});canvas.addEventListener("contextmenu",e=>e.preventDefault());
 document.addEventListener("pointerlockchange",()=>{const locked=document.pointerLockElement===canvas;controls.lock(locked);paused=!locked;accumulator=0;if(locked){$("menu").hidden=true;previous=performance.now();resetMetrics();}else if(run&&run.phase==="running")pause("Paused. Resume to continue.");});
 document.addEventListener("pointerlockerror",()=>pause("Pointer lock denied."));
-document.addEventListener("mousemove",e=>controls.look(e.movementX,e.movementY,Number($("sense").value),$("invert").checked));
+document.addEventListener("mousemove",e=>controls.look(e.movementX,e.movementY,Number($("sense").value),$("invert").checked,e.clientX,e.clientY));
 document.addEventListener("keydown",e=>{if(e.code==="Escape"&&run&&!paused)pause("Paused.");if(document.pointerLockElement===canvas){if(e.code==="KeyM"&&!e.repeat)toggleMap();else controls.key(e.code,true);e.preventDefault();}});
 document.addEventListener("keyup",e=>controls.key(e.code,false));
 window.addEventListener("blur",()=>{if(run&&!paused)pause("Focus lost. Paused.");});

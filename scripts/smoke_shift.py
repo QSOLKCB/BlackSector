@@ -47,6 +47,7 @@ def play_deck(page, deck, evidence, render_every):
     require(start.get("deck") == deck and start["seed"] == 2096, f"incorrect deck {start}")
     require(start["rooms"] == 7 + deck and not start["mission"]["ready"], "unexpected initial mission")
     require(start["counts"]["shots"] == 0, "capture fired")
+    require(start["atInitialAim"], "pointer capture moved the camera")
     frame = start["pixels"]
     require(frame["error"] == 0 and frame["colors"] > 4 and frame["draws"] > 0, f"bad frame {frame}")
     require(frame["profile"] == "low", "quality changed between decks")
@@ -143,8 +144,7 @@ def main():
             with sync_playwright() as pw:
                 browser = pw.chromium.launch(
                     executable_path=args.chromium.resolve() if args.chromium else None,
-                    args=["--use-gl=angle", "--use-angle=swiftshader", "--enable-unsafe-swiftshader",
-                          "--disable-frame-rate-limit", "--disable-gpu-vsync"])
+                    args=["--use-gl=angle", "--use-angle=swiftshader", "--enable-unsafe-swiftshader"])
                 try:
                     page = browser.new_page(viewport={"width": 960, "height": 540},
                                             device_scale_factor=.5, service_workers="block")
