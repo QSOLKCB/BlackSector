@@ -24,51 +24,46 @@ def require(condition, message):
         raise RuntimeError(message)
 
 
-def check_model(page, candidate):
-    # Use the real local file picker and check the adapted mesh on a separate
-    # instance. No model data or textures go in the verification JSON.
-    page.click("#revenant summary")
-    picker = page.locator("#revenantFile")
-    picker.set_input_files({"name": "bad.glb", "mimeType": "model/gltf-binary", "buffer": b"bad"})
-    page.wait_for_function("document.getElementById('modelStatus').textContent.includes('reduced')", polling=20)
-    picker.set_input_files(candidate.resolve())
-    page.wait_for_function("!document.getElementById('pickModel').disabled", polling=20)
-    require(page.is_visible("#removeModel"), page.inner_text("#modelStatus"))
-    page.click("#removeModel")
-    require(page.is_hidden("#removeModel"), "model was not cleared")
-    page.evaluate("""() => {
-      const input=document.getElementById("revenantFile");
-      input.addEventListener("change",()=>{window.localCandidate=input.files[0];},{capture:true,once:true});
-    }""")
-    picker.set_input_files(candidate.resolve())
-    page.wait_for_function("!document.getElementById('pickModel').disabled", polling=20)
-    require(page.is_visible("#removeModel"), page.inner_text("#modelStatus"))
+def check_model(page):
+    # Observe a fresh page before touching any controls or loading a separate
+    # instance for the pose sweep. The game's own loader must finish first.
+    require(page.locator("#revenantFile, #pickModel").count() == 0, "unexpected Revenant picker")
+    page.wait_for_function("""['ready','fallback'].includes(document.getElementById('modelStatus')?.dataset.state)""",
+                           polling=20)
+    status = page.locator("#modelStatus")
+    require(status.get_attribute("data-state") == "ready", f"Revenant fallback: {status.text_content()}")
     return page.evaluate("""async()=>{
-      const {loadRevenant,CANDIDATE}=await import('./src/render/revenant.js');
-      const {Vector3}=await import('three');
-      const asset=await loadRevenant(window.localCandidate), instance=asset.create();
-      delete window.localCandidate;
-      const m=instance.mesh, point=new Vector3(), vertices=m.geometry.attributes.position.count;
-      let outside=0, poses=0;
+      const {loadRevenant,REVENANT}=await import('./src/render/revenant.js');
+      const {Vector3}=await import('./vendor/three/build/three.module.min.js');
+      const asset=await loadRevenant();
+      let instance;
       try{
+        instance=asset.create();
+        const m=instance.mesh, point=new Vector3(), vertices=m.geometry.attributes.position.count;
+        if(!m.isSkinnedMesh||vertices!==REVENANT.vertices||!vertices)throw Error("wrong Revenant mesh");
+        const initial=new Float32Array(vertices*3);
+        let outside=0, poses=0, moving=false;
         for(const alert of [false,true])for(let i=-8;i<=8;i++){
           instance.update(Math.asin(i/8),true,false,alert);
           m.updateMatrixWorld(true);
           poses++;
           for(let n=0;n<vertices;n++){
             m.getVertexPosition(n,point);
+            if(!alert&&i===-8)point.toArray(initial,n*3);
+            if(!alert&&i===8&&Math.abs(point.z-initial[n*3+2])>.01)moving=true;
             const limit=point.y>=1.4?.24:.35;
             // The horizontal radius bounds the axis-aligned extents at any yaw.
             if(!(point.y>=-1e-5&&point.y<=1.80001&&Math.hypot(point.x,point.z)<=limit))outside++;
           }
         }
         if(outside)throw Error(outside+" vertices outside gameplay envelope");
-        return {sha256:CANDIDATE.sha256,vertices,poses,outside};
-      }finally{instance.dispose();asset.dispose();}
+        if(!moving)throw Error("static Revenant stride");
+        return {sha256:REVENANT.sha256,vertices,poses,outside,moving};
+      }finally{instance?.dispose();asset.dispose();}
     }""")
 
 
-def play_deck(page, deck, evidence, render_every, preview):
+def play_deck(page, deck, evidence, render_every):
     page.evaluate("""async renderEvery => {
         const {observeShift}=await import('./tests/support/shift-driver.js');
         window.observer=observeShift(renderEvery);
@@ -155,11 +150,10 @@ def play_deck(page, deck, evidence, render_every, preview):
         returning = result["mission"]["returning"]
         require(len(set(returning)) == 2 and result["counts"]["kills"] == 7, "missing return encounter")
         require(result["returns"] == [{"tick": result["mission"]["alarmTick"], "count": 2}], "bad key alarm")
-        if preview:
-            require(set(result["suits"]) == set(returning), "patrol model mismatch")
-    if deck == 4 and preview:
-        require(result["suits"] == start["mission"]["targets"], "Warden model mismatch")
-    if not preview or deck not in (0, 4):
+        require(set(result["suits"]) == set(returning), "patrol model mismatch")
+    elif deck == 4:
+        require(len(result["suits"]) == 1 and result["suits"] == start["mission"]["targets"], "Warden model mismatch")
+    else:
         require(not result["suits"], "unexpected model replacement")
     frames = result["frames"]
     if render_every == 1:
@@ -177,7 +171,6 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--evidence", type=Path, required=True)
     parser.add_argument("--chromium", type=Path, help="optional local Chromium executable")
-    parser.add_argument("--revenant", type=Path, help="optional local candidate GLB, keep evidence private")
     parser.add_argument("--render-every", type=int, default=1,
                         help="sample every Nth WebGL draw plus key frames for slower software renderers")
     args = parser.parse_args()
@@ -210,10 +203,10 @@ def main():
                     page.clock.install(time=clock)
                     page.clock.pause_at(clock + timedelta(seconds=1))
                     page.goto(origin)
+                    model = check_model(page)
                     page.select_option("#quality", "low")
                     page.locator("#seed").fill("2096")
-                    model = check_model(page, args.revenant) if args.revenant else None
-                    results = [play_deck(page, deck, args.evidence, args.render_every, bool(model))
+                    results = [play_deck(page, deck, args.evidence, args.render_every)
                                for deck in range(5)]
                     require("SHIFT COMPLETE" in page.locator("#message").inner_text(), "missing final recap")
                     page.screenshot(path=args.evidence / "complete.png")

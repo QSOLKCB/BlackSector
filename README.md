@@ -24,7 +24,7 @@ Open [localhost](http://127.0.0.1:8000/) in a desktop WebGL2 browser. Choose **B
 
 **Single sector** retains the six-room elimination game. **Training room** provides a one-machine warm-up. Settings include sound level, exposure, bloom, sensitivity, inversion and frame statistics. Each firing sound has three original stereo variations synthesised locally. Weapon tuning applies to new runs.
 
-**Revenant** is an optional local enemy appearance. Open **Revenant · local model → Choose GLB**, select `revenant-candidate.pending.glb` and start **Training room** for a quick preview. The fitted suit also appears on reactivated machines in Intake and on the Warden. Model by [UXC SANI via Pixabay](https://pixabay.com/3d-models/model-cgi-vfx-3d-render-blender-2678/). The model stays in your tab. See [the exact candidate and usage notes](docs/DEEP-SHIFT.md#revenant).
+**Revenant** loads automatically. Choose **Training room** to see the animated suit immediately. Watch for it on the returning Intake patrol and the Black Core Warden. Model adapted from [UXC SANI via Pixabay](https://pixabay.com/3d-models/model-cgi-vfx-3d-render-blender-2678/). See [asset credits and terms](docs/REVENANT.md).
 
 [Player guide and technical checks](docs/DEEP-SHIFT.md) · [FOUNDRY projector audit](docs/DEEP-SHIFT-PROJECTORS.md)
 
@@ -32,7 +32,7 @@ Open [localhost](http://127.0.0.1:8000/) in a desktop WebGL2 browser. Choose **B
 
 ## Asset Foundry (standalone tooling)
 
-Open [Asset Foundry](foundry/) after starting the same local HTTP server. Choose a local static GLB or the original fixture, inspect budgets, rotate the model, and export a SHA-256 report. No third-party model is shipped. The game’s optional local preview accepts only the exact reduced Revenant candidate. See [BS-007A](docs/missions/BS-007A.md) for offline Blender optimisation and qualification.
+Open [Asset Foundry](foundry/) after starting the same local HTTP server. Choose a local static GLB or the original fixture, inspect budgets, rotate the model, and export a SHA-256 report. This tool is independent of the game's built-in Revenant. See [BS-007A](docs/missions/BS-007A.md) for offline Blender optimisation and qualification.
 
 ## Development documents
 

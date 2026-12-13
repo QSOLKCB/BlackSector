@@ -56,6 +56,6 @@ The only additional vendored file is the unmodified, dependency-free Apache-2.0 
 
 FOUNDRY commit `366eeb755ec2dfcaad4fa8af287f48352a447064`, tree `015edbcb3c06ab736c0fbb940e5660d6e431a6d9`, is an offline inspection tool only. [Projector audit](DEEP-SHIFT-PROJECTORS.md) records the exact source, CLI and geometry hashes. No donor models, private files, GLBs or FOUNDRY runtime were added. All new room art, mission logic and projection geometry are original to BlackSector.
 
-### Optional local REVENANT preview
+### Revenant
 
-[UXC SANI (uxsani), model 2678 via Pixabay](https://pixabay.com/3d-models/model-cgi-vfx-3d-render-blender-2678/), published 13 October 2025. [Pixabay Content License, section 5](https://pixabay.com/service/terms/) permits creative use and adaptation and restricts standalone distribution. No Apache-2.0 relicensing or standalone distribution of this model is claimed. The optional loader checks the [FOUNDRY candidate identity](DEEP-SHIFT.md#revenant) before decoding. All movement weights, pose logic, sound effects and alarm behaviour are original BlackSector code. In-memory fitting and animation do not change the on-disk GLB or promote an asset in FOUNDRY.
+The animated suit in `assets/revenant.bin` adapts [UXC SANI (uxsani), model 2678 via Pixabay](https://pixabay.com/3d-models/model-cgi-vfx-3d-render-blender-2678/). The artwork retains the [Pixabay Content License](https://pixabay.com/service/terms/). BlackSector supplies the fitting, skeletal weights, poses, material and encounter integration. See [asset terms and provenance](REVENANT.md) for the FOUNDRY benchmark and exact file identities.

@@ -50,3 +50,18 @@ test("capture warp does not turn the camera, first deliberate movement and fresh
  const deliberate=c.take();
  expect([deliberate.yaw,deliberate.pitch]).toEqual([.652,.65]);
 });
+
+test("the first training click survives a capture warp reported at the origin",()=>{
+ const c=new Controls();
+ c.capture(259,274);c.up(0);c.lock(true);
+ c.take();
+ c.down(0);c.look(-259,-274,1,false,0,0);
+ c.up(0);c.look(-259,-274,1,false,0,0);
+ const shot=c.take();
+ expect([shot.yaw,shot.pitch,shot.trigger]).toEqual([0,0,true]);
+ c.look(-259,-273,1,false,0,0);
+ expect(c.take().yaw).toBe(.518);
+ c.lock(false);c.lock(true);c.take();
+ c.look(-259,-274,1,false,0,0);
+ expect(c.take().pitch).toBe(.548);
+});
