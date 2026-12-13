@@ -17,11 +17,12 @@ class Handler(SimpleHTTPRequestHandler):
 
 
 # Static presentation probes only. No gameplay actions or pose changes in Session.
-PROBE = """async ({deck,quality})=>{
+PROBE = """async ({deck,quality,routeSize="expanded"})=>{
  const {Session}=await import('./src/game/session.js');
  const {generateShift}=await import('./src/generation/shift.js');
  const {View}=await import('./src/render/view.js');
- const run=new Session(generateShift(2096,deck).level);
+ const {loadRevenant}=await import('./src/render/revenant.js');
+ const run=new Session(generateShift(2096,deck,routeSize).level);
  const canvas=document.querySelector('canvas');
  const view=new View(canvas,run,quality);
  const walls=view.occluders, gl=view.renderer.getContext();
@@ -34,7 +35,10 @@ PROBE = """async ({deck,quality})=>{
    return {rgba,calls:view.metrics.calls,triangles:view.metrics.triangles};
  };
  const results=[];
+ let suit;
  try{
+  suit=await loadRevenant();
+  view.setRevenant(suit);
   for(const position of ["entry","encounter"]){
    const snap=run.snapshot();
    if(position==="encounter"){
@@ -49,10 +53,10 @@ PROBE = """async ({deck,quality})=>{
    const a=capture(snap,false), b=capture(snap,true);
    let changed=0;
    for(let i=0;i<a.rgba.length;i++)if(a.rgba[i]!==b.rgba[i])changed++;
-   results.push({deck,position,changed,before:a.calls,after:b.calls,
+   results.push({deck,routeSize,position,changed,before:a.calls,after:b.calls,
      triangles:[a.triangles,b.triangles],width:canvas.width,height:canvas.height});
   }
- }finally{view.dispose();}
+ }finally{view.dispose();suit?.dispose();}
  return results;
 }"""
 
@@ -61,6 +65,7 @@ def main():
     from playwright.sync_api import sync_playwright
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--chromium", type=Path)
+    parser.add_argument("--route-size", choices=("standard", "expanded"), default="expanded")
     parser.add_argument("--quality", default="high", choices=("low", "high", "ultra", "classic", "medium"))
     args = parser.parse_args()
     with ThreadingHTTPServer(("127.0.0.1", 0), partial(Handler, directory=str(ROOT))) as server:
@@ -80,7 +85,7 @@ def main():
                       document.body.innerHTML='<canvas style="width:800px;height:450px"></canvas>';
                     }""")
                     for deck in range(5):
-                        rows = page.evaluate(PROBE, dict(deck=deck, quality=args.quality))
+                        rows = page.evaluate(PROBE, dict(deck=deck, quality=args.quality, routeSize=args.route_size))
                         print(json.dumps(rows), flush=True)
                         if any(row["changed"] or row["after"] > row["before"] for row in rows):
                             raise RuntimeError("visibility regression")

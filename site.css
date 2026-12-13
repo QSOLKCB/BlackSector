@@ -32,6 +32,11 @@ button:focus-visible,summary:focus-visible,select:focus-visible,input:focus-visi
 .launch label:last-child{margin-left:auto}
 .launch input,.launch select{color:white;font-size:14px;height:39px;font-family:var(--mono);padding:6px}
 .launch select{width:104px}
+.route{font:700 12px var(--mono);text-transform:uppercase;color:#a7b8c0;letter-spacing:.1em;gap:16px;margin:0 0 12px}
+#routeSize{flex:1;min-width:0;height:39px;color:#f2f7fa;font:700 14px var(--mono)}
+#padStatus{font:13px/1.45 var(--mono);color:#94e9d2}
+#menu [data-pad-focus]{outline:2px solid var(--gold);outline-offset:3px}
+#menu .primary[data-pad-focus]{box-shadow:inset 0 0 0 3px #fff,inset 0 0 0 6px #201d16}
 #shuffle{min-height:39px;color:var(--gold);padding:7px 10px}
 .primary{background:var(--gold);border:0;color:#191310;min-height:52px;text-align:left;justify-content:space-between;font:900 17px Arial,sans-serif;padding:12px 22px;letter-spacing:.055em;clip-path:polygon(0 0,100% 0,100% calc(100% - 12px),calc(100% - 12px) 100%,0 100%);width:100%}
 .primary:after{content:"»";font:900 28px/1 var(--mono)}

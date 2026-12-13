@@ -4,7 +4,7 @@ const allowed=new Set(["KeyW","KeyA","KeyS","KeyD","KeyR","KeyE","Digit1","Digit
 export class Controls{
  constructor(){this.locked=false;this.suppressed=false;this.keys=new Set();this.selected=0;this.reset();}
  reset(selected=this.selected){this.selected=selected;this.keys.clear();this.held=false;this.ads=false;this.trigger=false;this.reload=false;this.interact=false;this.yaw=0;this.pitch=0;this.cancel=true;this.select=-1;}
- capture(x,y){this.captureX=x;this.captureY=y;this.suppressed=true;this.reset();}
+ capture(x,y,selected){this.captureX=x;this.captureY=y;this.suppressed=true;this.reset(selected);}
  lock(value){if(!value)this.captureX=this.captureY=undefined;this.locked=value;this.firstLook=value;this.reset();}
  down(button){if(!this.locked)return;if(button===0&&!this.suppressed&&!this.held){this.held=true;this.trigger=true;}if(button===2)this.ads=true;}
  up(button){if(button===0){this.suppressed=false;this.held=false;}if(button===2)this.ads=false;}

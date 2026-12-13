@@ -4,38 +4,63 @@
 
 **[Play BlackSector](https://qsolkcb.github.io/BlackSector/)** · [Player guide](docs/DEEP-SHIFT.md) · [Roadmap](ROADMAP.md)
 
-BlackSector is a first-person shooter for desktop browsers. Fight your way through **five decks and 45 rooms** to shut down the Black Core. The facility starts with 43 hostile machines. Stealing the key on the first deck can bring two of them back online between you and the lift.
+BlackSector is a first-person shooter for desktop browsers. Take the key, restart the coolant pumps and shut down the Black Core. When the alarm sounds, two machines you disabled can come back online between you and the lift.
+
+**Play offline** by extracting `BlackSector-v1.0.0-Offline.zip` and opening `BlackSector.html` in a desktop WebGL2 browser. The [offline build instructions](#offline-edition) explain how to create the ZIP from source.
 
 ## Start a run
 
-Open the game in a WebGL2 browser. Try seed **2096** on High, choose **Begin Deep Shift**, then **Enter Intake**. The menu previews all five floor plans. Shuffle the seed for a different layout or share it to play the same facility.
+Choose a campaign, try seed **2096** on High, then select **Begin Deep Shift**. The menu previews all five decks. Share both the seed and campaign size to replay a facility.
 
-| Deck | Rooms | Objective |
-| --- | ---: | --- |
-| 01 · Intake | 7 | Steal the access key and get past the returning patrol. |
-| 02 · Cold Storage | 8 | Restart both coolant pumps in either order. |
-| 03 · Smelter | 9 | Hold the uplink for eight seconds. Leaving the ring pauses progress. |
-| 04 · Relay Vault | 10 | Hunt the three guardians marked with gold chevrons. |
-| 05 · Black Core | 11 | Overload both relays and defeat the Warden. You have **90 seconds to escape** once both objectives are complete. |
+- **Expanded** is the default. Its 70 rooms contain 58 machines, multiple paths around interior junctions and four supply cases per deck.
+- **Standard** keeps the original 45 rooms, 43 machines and two supply cases per deck.
 
-Follow the gold line to an objective and press **E** at the projection. When the route turns mint, follow it back to the lift. **Retry deck** preserves completed decks. Refreshing or closing the tab ends the run.
+| Deck | Expanded rooms | Standard rooms | Objective |
+| --- | ---: | ---: | --- |
+| 01 · Intake | 12 | 7 | Steal the key and escape the returning patrol. |
+| 02 · Cold Storage | 13 | 8 | Restart the coolant pumps in either order. |
+| 03 · Smelter | 14 | 9 | Hold the uplink for eight seconds. Leaving the ring pauses progress. |
+| 04 · Relay Vault | 15 | 10 | Hunt three guardians marked with gold chevrons. |
+| 05 · Black Core | 16 | 11 | Overload both relays and defeat the Warden. You have **90 seconds to escape** once both objectives are complete. |
+
+Follow the gold line to an objective and press **E** or controller **A** at the projection. When the route turns mint, follow it back to the lift. **Retry deck** preserves completed decks. Refreshing or closing the tab ends the run.
 
 For a shorter game, choose **Single sector** for the original six-room challenge or **Training room** to face the animated Revenant immediately.
 
 ## Controls
 
-| Input | Action |
-| --- | --- |
-| WASD / mouse | Move / look |
-| Left / right click | Fire / aim |
-| 1–4 or wheel / R | Switch / reload |
-| E / M / Esc | Interact or extract / toggle map / pause |
+| Action | Keyboard and mouse | Standard controller |
+| --- | --- | --- |
+| Move / look | WASD / mouse | Left / right stick |
+| Fire / aim | Left / right click | RT / LT |
+| Switch / reload | 1–4 or wheel / R | LB or RB / X |
+| Interact or extract | E | A |
+| Map / pause | M / Esc | View / Menu |
 
-Each of the four weapons has three locally synthesised stereo firing sounds. Settings include sound level, exposure, bloom, sensitivity, inversion and frame statistics. Weapon tuning applies to new runs.
+Press a button to connect. Navigate with the D-pad, adjust values with left/right and use A to select. Controller play works without mouse capture. If audio is blocked, click **Play with controller** on the briefing screen. Disconnecting the active controller pauses the game.
+
+## Sound and destruction
+
+Listen for footsteps, machinery and enemy fire as you turn. Each deck has its own mix of motors and ventilation. **Settings → Ambience** adjusts those loops independently. **Sound level** controls the full mix. All sounds are generated locally.
+
+Disabled machines scatter metal fragments, sparks and smoke. Impacts leave temporary marks on walls and cover. Cold Storage vents coolant and the damaged core throws sparks. These effects leave routes and cover intact. Choose Classic for the simpler presentation.
 
 **Revenant** loads automatically in Training, on the returning Intake patrol and on the Black Core Warden. The game uses standard machines if the suit is unavailable. Model adapted from [UXC SANI via Pixabay](https://pixabay.com/3d-models/model-cgi-vfx-3d-render-blender-2678/). See [asset credits and terms](docs/REVENANT.md).
 
-## Play locally
+## Offline edition
+
+To build the offline ZIP, install Bun 1.3.5 and uv, then run from the repository root.
+
+```sh
+out=$(mktemp -d)
+uv run --no-project python scripts/package_offline.py --output "$out"
+(cd "$out" && sha256sum -c BlackSector-v1.0.0-Offline.zip.sha256)
+echo "$out"
+```
+
+The ZIP includes the game, instructions, notices and a checksum manifest. All gameplay code, styles, audio synthesis and the Revenant suit are built into the HTML. No build tools, local server or internet connection are needed to play the extracted edition. Keep the notices with your copy.
+
+## Play from source
 
 From the repository root, verify the bundled dependencies and serve the game over localhost. No build step is required.
 

@@ -4,7 +4,7 @@
 import {generateShift} from "../generation/shift.js";
 import {DECKS} from "../game/shift.js";
 
-export function drawStack(canvas,seed,current,complete=false){
+export function drawStack(canvas,seed,current,complete=false,routeSize="standard"){
   const ctx=canvas.getContext("2d");
   if(!ctx)return;
   ctx.setTransform(2,0,0,2,0,0);
@@ -34,7 +34,7 @@ export function drawStack(canvas,seed,current,complete=false){
     line([[32,y],[32+(i%20?i%5?4:8:14),y]],i%20?"#6f96a544":"#a9c9d6");
   }
   for(let i=DECKS.length-1;i>=0;i--){
-    const row=generateShift(seed,i);
+    const row=generateShift(seed,i,routeSize);
     if(!row.ok)continue;
     const {solids,grid:{width:w,height:h},rooms,nodes,exit}=row.level;
     const y=base(i),selected=i===current&&!complete,done=i<current||complete;

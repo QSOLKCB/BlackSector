@@ -105,9 +105,12 @@ export function suitInstance(geometry,base) {
 }
 
 export async function loadRevenant(){
-  // Fetch integrity also works on a LAN server without Web Crypto.
+  // The portable build supplies a data URL. Both paths use the same pinned
+  // fetch integrity check and bounded decoder, even without a web server.
+  const payload=document.getElementById("revenant-data");
+  const source=payload?"data:application/octet-stream;base64,"+payload.textContent:url;
   const integrity="sha256-"+btoa(String.fromCharCode(...REVENANT.sha256.match(/../g).map(v=>parseInt(v,16))));
-  const response=await fetch(url,{mode:"same-origin",redirect:"error",integrity,signal:AbortSignal.timeout(8000)});
+  const response=await fetch(source,{mode:"same-origin",redirect:"error",integrity,signal:AbortSignal.timeout(8000)});
   if(!response.ok)throw Error("Missing Revenant game asset");
   const geometry=decodeSuit(await response.arrayBuffer()),base=suitFinish();
   let closed=false;

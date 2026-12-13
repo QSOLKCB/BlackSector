@@ -1,4 +1,6 @@
 // SPDX-License-Identifier: Apache-2.0
+import {placement,spatialBus} from "./spatial.js";
+
 // Original, procedurally rendered game effects. No samples or gameplay RNG.
 const RATE=32000, VARIANTS=3, MAX_VOICES=12, MAX_HOSTILES=6;
 const profiles={
@@ -80,41 +82,49 @@ export function createShotSound(context) {
   limiter.connect(output);
   output.connect(context.destination);
 
-  const active=new Set(), hostiles=new Set();
+  const active=new Set(), hostiles=new Map();
   let disposed=false;
   function release(source){
     source.onended=null;
     source.disconnect();
     active.delete(source);
+    hostiles.get(source)?.bus?.dispose();
     hostiles.delete(source);
   }
   function stop(){
     for(const source of active){source.stop();release(source);}
   }
   return {
-    play(event){
+    // The other game effects join here, before limiting and master volume.
+    input:limiter,
+    listen(s){
+      for(const {bus,point} of hostiles.values())bus?.move(placement(s,point,13));
+    },
+    play(event,s){
       if(disposed||context.state!=="running"||event?.type!=="shot")return false;
       const variants=bank.get(event.weapon);
       if(!variants)return false;
       const enemy=event.source!=="player";
       if(enemy&&(hostiles.size>=MAX_HOSTILES||active.size>=MAX_VOICES))return false;
       if(active.size>=MAX_VOICES){
-        const oldest=(hostiles.size?hostiles:active).values().next().value;
+        const oldest=(hostiles.size?hostiles:active).keys().next().value;
         oldest.stop();release(oldest);
       }
       const source=context.createBufferSource();
       const serial=Number.isSafeInteger(event.shot)&&event.shot>=0?event.shot:0;
       source.buffer=variants[serial%VARIANTS];
-      source.connect(enemy?distant:limiter);
+      const point=event.origin;
+      const bus=enemy&&s&&point?spatialBus(context,distant,placement(s,point,13)):null;
+      source.connect(bus?.input??(enemy?distant:limiter));
       source.onended=()=>release(source);
       source.start();
       active.add(source);
-      if(enemy)hostiles.add(source);
+      if(enemy)hostiles.set(source,{bus,point});
       return true;
     },
     setVolume(level){
       if(disposed||!Number.isFinite(level)||level<0||level>1)return false;
-      output.gain.setTargetAtTime(level,context.currentTime,.008);
+      output.gain.setTargetAtTime(level,context.currentTime,level===0?0:.008);
       return true;
     },
     stop,

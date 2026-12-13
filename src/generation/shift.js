@@ -14,6 +14,16 @@ const plans = [
   {rows:["X.CT", "GCCC", "TCCE"], population:12}
 ];
 
+// Each expanded floor fits the same 64x64 floor and 16-actor limit.
+// All rooms except the airlock and the guarded final lift have a bypass.
+const expandedPlans = [
+  {rows:["XCCT","CCCC","CCCE"], population:9},
+  {rows:["TC..","CCCX","CCCC",".TCE"], population:10},
+  {rows:["CCC.","CTCC","CCCC",".CXE"], population:11},
+  {rows:["GCC.","CCCG","CXCC","GCCE"], population:13},
+  {rows:["XCTC","GCCC","CCCT","CCCE"], population:15}
+];
+
 function mix(x){
   x = Math.imul(x ^ (x >>> 16), 0x7feb352d);
   x = Math.imul(x ^ (x >>> 15), 0x846ca68b);
@@ -43,21 +53,47 @@ function freeze(value){
 const point = r => [r.cx + .5, r.cz + .5];
 const box = (center,size,material) => ({center,size,material});
 
-// Remove a different subset of shortcuts on each run, preserving at least
-// one loop and every approach into the central Smelter defence chamber.
-function links(rooms, entry, first, hub, random){
+// Remove each interior room in turn. The rest must still be reachable,
+// so even a blocked junction cannot cut a whole wing off from the lift.
+function hasBypasses(edges, core, removed){
+  const adjacent=Array.from({length:16},()=>[]);
+  for(const edge of edges){
+    if(edge===removed)continue;
+    const [a,b]=edge;
+    adjacent[a].push(b);
+    adjacent[b].push(a);
+  }
+  for(const closed of core){
+    const seen=new Set([closed,core[0]===closed?core[1]:core[0]]);
+    for(const i of seen)if(i!==closed)for(const neighbour of adjacent[i])seen.add(neighbour);
+    if(core.some(i=>!seen.has(i)))return false;
+  }
+  return true;
+}
+
+// Keep the airlock as a safe spur, and preserve every approach into
+// the Smelter defence chamber. Only the Warden's hall leads to the last lift.
+function links(rooms, entry, first, hub, random, expanded, lastLift, warden){
   const edges = [[entry,first]];
   for(let i = 0; i < rooms.length; i++){
     for(let j = i+1; j < rooms.length; j++){
       if(i === entry || j === entry) continue;
       const a = rooms[i], b = rooms[j];
+      if((i===lastLift || j===lastLift) && i!==warden && j!==warden) continue;
       if(Math.abs(a.cx-b.cx) + Math.abs(a.cz-b.cz) === PITCH) edges.push([i,j]);
     }
   }
-  const target = rooms.length + random(edges.length - rooms.length);
+  const core=expanded?rooms.map((_,i)=>i).filter(i=>i!==entry&&i!==lastLift):null;
+  const min = rooms.length + (expanded?2:0);
+  if(expanded&&(edges.length<min||!hasBypasses(edges,core)))throw Error("invalid expanded connections");
+  const target = min + random(edges.length - min);
   for(const edge of shuffle(edges.slice(1),random)){
     if(edges.length <= target) break;
     if(edge.includes(hub)) continue;
+    if(expanded){
+      if(!edge.includes(lastLift)&&hasBypasses(edges,core,edge))edges.splice(edges.indexOf(edge),1);
+      continue;
+    }
     const seen = new Set([entry]);
     for(const i of seen){
       for(const e of edges){
@@ -99,12 +135,12 @@ function shell(cells, width, height){
   return solids;
 }
 
-function build(requestedSeed, deck, attempt){
+function build(requestedSeed, deck, attempt, expanded){
   const acceptedSeed = mix(requestedSeed + Math.imul(1 + deck*4 + attempt,0x9e3779b9));
   const layout = stream(acceptedSeed ^ 0x641faa59);
   const encounter = stream(acceptedSeed ^ 0x97b1af6b);
   const decor = stream(acceptedSeed ^ 0xf06846d3);
-  const {rows,population} = plans[deck];
+  const {rows,population} = (expanded?expandedPlans:plans)[deck];
   const columns = rows[0].length;
   const flipX = layout(2), flipZ = layout(2), transpose = layout(2);
   const width = (transpose ? rows.length : columns) * PITCH;
@@ -132,7 +168,8 @@ function build(requestedSeed, deck, attempt){
     for(let j = room.z; j < room.z+h; j++) cells.fill(1,j*width+room.x,j*width+room.x+w);
   }
   const entry = symbols.indexOf("E");
-  const edges = links(rooms,entry,destination,deck === 2 ? symbols.indexOf("T") : -1,layout);
+  const lastLift = expanded && deck===4 ? symbols.indexOf("X") : -1;
+  const edges = links(rooms,entry,destination,deck === 2 ? symbols.indexOf("T") : -1,layout,expanded,lastLift,symbols.indexOf("G"));
   let spawn, facing;
   for(const [a,b] of edges){
     const origin = rooms[a], other = rooms[b];
@@ -165,6 +202,12 @@ function build(requestedSeed, deck, attempt){
   candidates[0].role = "supply";
   supplies.push({id:"supply-0",room:candidates[0].id,position:point(candidates[0]),kind:"ammo"});
   supplies.push({id:"supply-1",room:candidates[1].id,position:point(candidates[1]),kind:"health"});
+  if(expanded){
+    for(const i of [2,3]){
+      const r=candidates[i];
+      supplies.push({id:"supply-"+i,room:r.id,position:point(r),kind:i===2?"ammo":"health"});
+    }
+  }
   for(const [i,r] of rooms.entries()){
     if(symbols[i] === "T") nodes.push({id:"node-"+nodes.length,room:r.id,position:point(r)});
     if(i === entry) continue;
@@ -205,7 +248,8 @@ function build(requestedSeed, deck, attempt){
     enemies.push({id:"enemy-"+i,room:r.id,position,kind:"sentinel"});
   }
   const level = {
-    format:SHIFT_FORMAT, generator:VERSION, kind:"shift", requestedSeed, acceptedSeed,
+    format:SHIFT_FORMAT, generator:expanded?"blacksector.shift-generator.v2":VERSION,
+    ...(expanded?{routeSize:"expanded"}:{}),kind:"shift", requestedSeed, acceptedSeed,
     deck, attempts:attempt+1, grid:{width,height,cell:1}, rooms, edges,
     spawn, facing, exit:point(rooms[symbols.indexOf("X")]),
     nodes, enemies, supplies, solids, details, equipment
@@ -247,13 +291,14 @@ function check(level){
   if(tiles.includes(0) || [...actors,facing,...rooms.map(point)].some(p => tiles[key(p)] !== 2)) throw Error("shift inaccessible landmark");
 }
 
-export function generateShift(seed,deck){
+export function generateShift(seed,deck,routeSize="standard"){
   if(!Number.isInteger(seed) || seed < 0 || seed > 0xffffffff) throw RangeError("seed must be uint32");
   if(!Number.isInteger(deck) || deck < 0 || deck >= plans.length) throw RangeError("invalid shift deck");
+  if(routeSize!=="standard"&&routeSize!=="expanded")throw RangeError("invalid route size");
   const errors = [];
   for(let attempt = 0; attempt < 4; attempt++){
     try{
-      return {ok:true,level:freeze(build(seed >>> 0,deck,attempt))};
+      return {ok:true,level:freeze(build(seed >>> 0,deck,attempt,routeSize==="expanded"))};
     }catch(error){
       errors.push(String(error.message));
     }
@@ -277,7 +322,8 @@ function matches(expected,value){
 
 export function shiftScene(level){
   const result = generateShift(Object.getOwnPropertyDescriptor(level,"requestedSeed")?.value,
-    Object.getOwnPropertyDescriptor(level,"deck")?.value);
+    Object.getOwnPropertyDescriptor(level,"deck")?.value,
+    Object.getOwnPropertyDescriptor(level,"routeSize")?.value);
   if(!result.ok || !matches(result.level,level)) throw Error("invalid shift descriptor");
   const {deck,requestedSeed,grid,spawn,exit,solids,nodes} = result.level;
   return {

@@ -61,16 +61,68 @@ OFFLINE = """async () => {
   return result;
 }"""
 
+# Render actual buses and PCM, including their stereo panners. The proxy only
+# lets the suspended offline graph queue events before startRendering().
+FIELD = """async () => {
+  const {createShotSound}=await import('./src/audio/shot-sound.js');
+  const {createSoundscape}=await import('./src/audio/soundscape.js');
+  const {generateShift}=await import('./src/generation/shift.js');
+  const {Session}=await import('./src/game/session.js');
+  const shot={type:'shot',source:'enemy-0',weapon:'sentinel',shot:1,origin:[3,1.5,0]};
+  async function render(options){
+    const offline=new OfflineAudioContext(2,24000,48000);
+    const ctx=new Proxy(offline,{get(o,k){
+      if(k==='state')return 'running';
+      const v=o[k];
+      return typeof v==='function'?v.bind(o):v;
+    }});
+    const field=options.deck!==undefined;
+    const bank=field?createSoundscape(ctx):createShotSound(ctx);
+    if(field){
+      const run=new Session(generateShift(2096,options.deck).level),s=run.snapshot();
+      bank.setVolume(options.mute?0:.78);
+      bank.setAmbience(options.airOff?0:.6);
+      bank.start(run.level,s);
+      if(options.mute)bank.step({...s,tick:1,events:[shot,{type:'key-alarm'}]});
+    }else{
+      const listener={player:{position:[0,0,0]},aim:{yaw:options.yaw}};
+      if(!bank.play({...shot,origin:[options.x,1.5,0]},listener))throw Error('no hostile audio');
+    }
+    const buffer=await offline.startRendering();
+    bank.dispose();
+    return [0,1].map(c=>{
+      const samples=buffer.getChannelData(c);
+      return +Math.sqrt(samples.reduce((n,x)=>n+x*x,0)/samples.length).toFixed(7);
+    });
+  }
+  const near=await render({x:3,yaw:0}),turned=await render({x:3,yaw:Math.PI});
+  const far=await render({x:30,yaw:0});
+  if(!(near[1]>near[0]*3&&turned[0]>turned[1]*3&&near[1]>far[1]*3&&far[1]>0))
+    throw Error('direction or distance failure '+[near,turned,far]);
+  const decks=[];
+  for(let deck=0;deck<5;deck++)decks.push(await render({deck}));
+  const masterMute=await render({deck:0,mute:true}),airMute=await render({deck:0,airOff:true});
+  if(!decks.every(row=>row.every(n=>n>.0001&&n<.1))||new Set(decks.map(String)).size!==5||
+     ![...masterMute,...airMute].every(n=>n===0))throw Error('ambience failure '+[decks,masterMute,airMute]);
+  return {near,turned,far,decks,masterMute,airMute};
+}"""
+
 # Observe the app's own Web Audio calls without replacing any playback.
 OBSERVE = """() => {
   const resume=AudioContext.prototype.resume, start=AudioBufferSourceNode.prototype.start;
+  const stop=AudioBufferSourceNode.prototype.stop;
   const setTarget=AudioParam.prototype.setTargetAtTime;
-  const log=window.soundCheck={starts:[],levels:[]};
+  const log=window.soundCheck={starts:[],levels:[],loops:0,stopped:0};
   AudioContext.prototype.resume=function(...args){log.ctx=this;return resume.apply(this,args);};
   AudioBufferSourceNode.prototype.start=function(...args){
     const b=this.buffer;
     start.apply(this,args);
-    log.starts.push({channels:b.numberOfChannels,samples:b.length,rate:b.sampleRate});
+    if(this.loop)log.loops++;
+    else log.starts.push({channels:b.numberOfChannels,samples:b.length,rate:b.sampleRate});
+  };
+  AudioBufferSourceNode.prototype.stop=function(...args){
+    if(this.loop)log.stopped++;
+    return stop.apply(this,args);
   };
   AudioParam.prototype.setTargetAtTime=function(...args){
     log.levels.push(args[0]);
@@ -88,8 +140,8 @@ def training(page):
                             && document.getElementById('menu').hidden
                             && window.soundCheck.ctx?.state==='running'""", polling=20)
     page.clock.fast_forward(100)
-    if page.evaluate("soundCheck.starts.length") or not page.inner_text("#ammo").startswith("24 /"):
-        raise RuntimeError("pointer capture fired")
+    if page.evaluate("soundCheck.starts.length || soundCheck.loops!==2") or not page.inner_text("#ammo").startswith("24 /"):
+        raise RuntimeError("capture fired or did not start both ambience loops")
     page.mouse.down()
     page.mouse.up()
     page.clock.fast_forward(100)
@@ -98,12 +150,17 @@ def training(page):
         raise RuntimeError(f"unexpected audio after one click {starts}")
     page.keyboard.press("Escape")
     page.wait_for_function("!document.pointerLockElement && !document.getElementById('menu').hidden", polling=20)
+    if page.evaluate("soundCheck.stopped!==2"):
+        raise RuntimeError("ambience leaked on pause")
     page.click("#options summary")
+    page.locator("#ambienceLevel").press("Home")
+    if page.evaluate("soundCheck.levels.at(-1)") != 0:
+        raise RuntimeError("ambience slider did not mute")
     page.locator("#soundLevel").press("Home")
     levels = page.evaluate("soundCheck.levels")
-    if not levels or not levels[0] > 0 or levels[-1] != 0:
+    if not levels or not levels[0] > 0 or levels[-2:] != [0,0]:
         raise RuntimeError(f"mute did not reach the mix {levels}")
-    return {"captureStarts": 0, "clickStarts": starts, "gainTargets": levels}
+    return {"captureStarts": 0, "clickStarts": starts, "gainTargets": levels, "loopsStopped": 2}
 
 
 def main():
@@ -139,7 +196,8 @@ def main():
                     page.clock.pause_at(now + timedelta(seconds=1))
                     page.goto(origin)
                     receipt = {"browser": browser.version, "renderRate": 48000,
-                               "offline": page.evaluate(OFFLINE), "training": training(page),
+                               "offline": page.evaluate(OFFLINE), "spatial": page.evaluate(FIELD),
+                               "training": training(page),
                                "errors": errors, "external": external}
                     if errors or external:
                         raise RuntimeError(f"errors {errors}, external requests {external}")
