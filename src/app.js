@@ -10,14 +10,15 @@ import {Automap} from "./render/automap.js";
 import {Session,MAX_TICKS} from "./game/session.js";
 import {DEFAULT_ARMOURY,tuneArmoury,serializeArmoury} from "./game/armoury.js";
 import {Controls} from "./game/input.js";
-import {createShotSound} from "./audio/shot-sound.js";
+import {createSoundscape} from "./audio/soundscape.js";
+import {GamepadControls} from "./game/gamepad.js";
 import {loadRevenant} from "./render/revenant.js";
 import {View} from "./render/view.js";
 import {frameSummary} from "./render/visual-profile.js";
 const $=id=>document.getElementById(id),canvas=$("view"),controls=new Controls();
 let run=null,view=null,previous=0,accumulator=0,paused=true,audio=null;
 let recipe=DEFAULT_ARMOURY, completed=[];
-let shots=null, revenant=null, closed=false;
+let sound=null, revenant=null, closed=false;
 const finalDeck=DECKS.length-1;
 const seedInput=()=>{
  const value=$("seed").value;
@@ -28,9 +29,10 @@ function preview(){
  if($("setup").hidden)return;
  const seed=Number($("seed").value);
  $("stack").hidden=false;
- if(Number.isInteger(seed)&&seed>=0&&seed<=0xffffffff)drawStack($("stack"),seed,0);
+ if(Number.isInteger(seed)&&seed>=0&&seed<=0xffffffff)drawStack($("stack"),seed,0,false,$("routeSize").value);
 }
 $("seed").addEventListener("input",preview);
+$("routeSize").addEventListener("change",preview);
 $("shuffle").onclick=()=>{
  $("seed").value=crypto.getRandomValues(new Uint32Array(1))[0];
  preview();
@@ -53,44 +55,25 @@ function drawMetrics(elapsed){
  el.textContent=m.profile.toUpperCase()+" · "+m.width+"×"+m.height+" · "+m.calls+" draws · "+m.triangles+" tris · "+(m.industrial?m.roomFamilies+" room themes · ":"")+(m.activeBloom?"HDR bloom":m.hdrStatus==="fallback"?"HDR fallback: "+m.hdrReason:m.hdrStatus==="unsupported"?"HDR unavailable":"no bloom")+(s?" · frame ms p50/p95/p99 "+[s.p50,s.p95,s.p99].map(n=>n.toFixed(1)).join("/"):" · paused / no samples");
 }
 const volume=()=>Number($("soundLevel").value)/100;
-$("soundLevel").oninput=()=>shots?.setVolume(volume());
-function beep(freq,duration,level=.035,type="triangle",delay=0){
- if(!audio||audio.state!=="running"||!volume())return;
- const oscillator=audio.createOscillator(),gain=audio.createGain(),t=audio.currentTime+delay;
- oscillator.type=type;oscillator.frequency.setValueAtTime(freq,t);oscillator.frequency.exponentialRampToValueAtTime(Math.max(35,freq/3),t+duration);
- gain.gain.setValueAtTime(level*volume(),t);gain.gain.exponentialRampToValueAtTime(.0001,t+duration);
- oscillator.connect(gain).connect(audio.destination);oscillator.start(t);oscillator.stop(t+duration);oscillator.onended=()=>{oscillator.disconnect();gain.disconnect();};
-}
+const ambience=()=>Number($("ambienceLevel").value)/100;
+$("soundLevel").oninput=()=>sound?.setVolume(volume());
+$("ambienceLevel").oninput=()=>sound?.setAmbience(ambience());
 function audioStart(){
  try{
   audio??=new AudioContext();
   audio.resume().catch(()=>{});
-  shots??=createShotSound(audio);
-  shots.setVolume(volume());
- }catch{/* A browser without audio must still be playable. */}
-}
-function playEvents(events){
- if(!audio)return;
- const key=events.some(e=>e.type==="key-alarm");
- for(const e of events){
-  switch(e.type){
-   case "shot":shots?.play(e);break;
-   case "damage":if(e.source==="player")beep(850,.045,.018);break;
-   case "elimination":if(e.source==="player")beep(1150,.11,.026);break;
-   case "dry-fire":beep(90,.045,.025,"square");break;
-   case "supply":case "reload-complete":beep(440,.13);break;
-   case "uplink-start":case "node-active":case "guardian-down":if(!key)beep(990,.25);break;
-   case "gate-open":beep(310,.18,.035,"triangle");break;
-   case "lift-ready":if(!key){beep(990,.15);beep(1320,.22,.03,"triangle",.09);}break;
-   case "key-alarm":
-    beep(600,.24,.068,"sawtooth");
-    beep(460,.32,.060,"sawtooth",.27);
-    break;
-  }
+  sound??=createSoundscape(audio);
+  sound.setVolume(volume());
+  sound.setAmbience(ambience());
+  sound.start(run.level,run.snapshot());
+ }catch(error){
+  // Missing or denied Web Audio must never interrupt play.
+  sound?.dispose();sound=null;
+  console.warn("Audio unavailable",error);
  }
 }
 function pause(message){
- shots?.stop();
+ sound?.stop();pad.stop();
  paused=true;controls.lock(false);accumulator=0;resetMetrics();
  const shift=run?.mission, cleared=run?.phase==="extracted";
  const last=cleared&&shift?.deck===finalDeck;
@@ -116,14 +99,25 @@ function pause(message){
   $("chapter").textContent=last?"All decks clear":"0"+(nextDeck+1)+"    /    "+DECKS[nextDeck].name;
   $("brief").textContent=last?"The core is offline. All five decks cleared.":DECKS[nextDeck].brief;
   $("next").textContent="Descend to "+DECKS[nextDeck].name;
-  drawStack($("stack"),run.level.requestedSeed,nextDeck,last);
+  drawStack($("stack"),run.level.requestedSeed,nextDeck,last,run.level.routeSize);
  }else{
   $("chapter").textContent=run?(run.level.kind==="fixture"?"Training room":"Single sector"):"Deep Shift";
   $("brief").textContent=run?"Clear the sector and use E at the green exit.":"Steal the access key, descend through five decks and shut down the Black Core.";
  }
  if(document.pointerLockElement===canvas)document.exitPointerLock();
 }
-function capture(suppressButton,event){if(!run||run.phase!=="running")return;controls.capture(event.clientX,event.clientY);if(!suppressButton)controls.up(0);audioStart();try{const result=canvas.requestPointerLock();result?.catch?.(()=>pause("Pointer lock denied; click Resume to retry."));}catch{pause("Pointer lock unavailable.");}}
+function capture(suppressButton,event){
+ if(!run||run.phase!=="running")return;
+ pad.stop();
+ // Pick up changes made using the controller before switching to the mouse.
+ controls.capture(event.clientX,event.clientY,run.feel.presentation().selected);
+ if(!suppressButton)controls.up(0);
+ audioStart();
+ try{
+  const result=canvas.requestPointerLock();
+  result?.catch?.(()=>pause("Pointer lock denied. Click Resume to retry."));
+ }catch{pause("Pointer lock unavailable.");}
+}
 const complexOption=$("layout").querySelector('option[value="complex"]');
 complexOption.disabled=!COMPLEX_ENABLED;
 $("layout").value=COMPLEX_ENABLED?"complex":"legacy";
@@ -152,6 +146,15 @@ prepareRevenant();
 window.addEventListener("resize",()=>{repaint=true;});
 $("options").addEventListener("input",()=>{repaint=true;});
 function toggleMap(){mapVisible=!mapVisible;$("automap").hidden=!mapVisible;}
+const pad=new GamepadControls({
+ menu:$("menu"),pause,toggleMap,
+ resume(){
+  if(!run||run.phase!=="running")return;
+  controls.lock(false);audioStart();
+  paused=false;accumulator=0;previous=performance.now();resetMetrics();
+  $("menu").hidden=true;
+ }
+});
 function start(mode){
  if(document.pointerLockElement===canvas)document.exitPointerLock();
  let replacing=false;
@@ -164,8 +167,8 @@ function start(mode){
    if(advance!==(run.phase==="extracted")||advance&&run.level.deck>=finalDeck)return;
    const s=run.snapshot();
    history=advance?[...completed,{ticks:s.tick,kills:s.player.kills}]:completed;
-   result=generateShift(run.level.requestedSeed,run.level.deck+Number(advance));
-  }else if(mode==="shift")result=generateShift(seedInput(),0);
+   result=generateShift(run.level.requestedSeed,run.level.deck+Number(advance),run.level.routeSize);
+  }else if(mode==="shift")result=generateShift(seedInput(),0,$("routeSize").value);
   else if(mode==="fixture")result={ok:true,level:fixedFixture()};
   else{
    const layout=$("layout").value;
@@ -185,7 +188,7 @@ function start(mode){
   const initial=run.snapshot();
   view.render(initial,settings());drawHud(initial);
   pause(view.metrics.hdrStatus==="fallback"?"HDR unavailable. Direct rendering active.":
-   run.mission?"Follow the map line. Press E to interact.":"Sector ready. Resume to capture the mouse.");
+   run.mission?"Follow the map line. Press E or controller A to interact.":"Sector ready. Choose how to play.");
  }catch(e){if(replacing)renderFailure(e);else pause(String(e.message));}
 }
 for(const mode of ["start","shift","next","retry","fixture"])$(mode).onclick=()=>start(mode);
@@ -206,7 +209,7 @@ $("restart").onclick=()=>{
 canvas.addEventListener("mousedown",e=>{if(document.pointerLockElement!==canvas){if(e.button===0)capture(true,e);return;}controls.down(e.button);});
 document.addEventListener("mouseup",e=>controls.up(e.button));
 canvas.addEventListener("wheel",e=>{if(document.pointerLockElement!==canvas||!run||!e.deltaY)return;e.preventDefault();const selected=controls.select>=0?controls.select:run.snapshot().presentation.selected;controls.choose((selected+(e.deltaY>0?1:3))%4);},{passive:false});canvas.addEventListener("contextmenu",e=>e.preventDefault());
-document.addEventListener("pointerlockchange",()=>{const locked=document.pointerLockElement===canvas;controls.lock(locked);paused=!locked;accumulator=0;if(locked){$("menu").hidden=true;previous=performance.now();resetMetrics();}else if(run&&run.phase==="running")pause("Paused. Resume to continue.");});
+document.addEventListener("pointerlockchange",()=>{const locked=document.pointerLockElement===canvas;if(!locked&&pad.active)return;if(locked)pad.stop();controls.lock(locked);paused=!locked;accumulator=0;if(locked){$("menu").hidden=true;previous=performance.now();resetMetrics();}else if(run&&run.phase==="running")pause("Paused. Resume to continue.");});
 document.addEventListener("pointerlockerror",()=>pause("Pointer lock denied."));
 document.addEventListener("mousemove",e=>controls.look(e.movementX,e.movementY,Number($("sense").value),$("invert").checked,e.clientX,e.clientY));
 document.addEventListener("keydown",e=>{if(e.code==="Escape"&&run&&!paused)pause("Paused.");if(document.pointerLockElement===canvas){if(e.code==="KeyM"&&!e.repeat)toggleMap();else controls.key(e.code,true);e.preventDefault();}});
@@ -215,9 +218,10 @@ window.addEventListener("blur",()=>{if(run&&!paused)pause("Focus lost. Paused.")
 document.addEventListener("visibilitychange",()=>{if(document.hidden&&run&&!paused)pause("Paused.");});
 canvas.addEventListener("webglcontextlost",e=>{e.preventDefault();pause("Graphics context lost. Start a new sector to retry.");$("resume").hidden=true;});
 function drawHud(s){
- if(mapVisible)automap?.draw(s);
+ if(mapVisible)automap?.draw(s,pad.active);
  $("health").textContent=Math.ceil(s.player.health);$("ammo").textContent=s.timer.ammo+" / "+s.timer.reserve;
  const alive=s.enemies.filter(e=>e.health>0);
+ const use=pad.active?"A":"E";
  const left=alive.length,alert=alive.filter(e=>["engage","pursue","investigate"].includes(e.mode)).length;
  $("hpBar").style.width=Math.max(0,s.player.health)+"%";
  $("prompt").hidden=true;
@@ -227,15 +231,15 @@ function drawHud(s){
  if(s.mission){
   const {objective,prompt}=shiftHud(s,run.level.exit);
   $("objective").textContent=objective;
-  $("prompt").hidden=!prompt;$("prompt").textContent=prompt;
+  $("prompt").hidden=!prompt;$("prompt").textContent=prompt.replace(/^E /,use+" ");
   status=alert?alert+" ALERT":left+" HOSTILES";
   if(!s.mission.deadline&&s.tick>=MAX_TICKS-3600)status="DECK LIMIT  "+clock(MAX_TICKS-s.tick);
  }else{
-  $("objective").textContent=left?left+" HOSTILES REMAIN"+(alert?" · "+alert+" ALERT":""):"EXTRACT · E";
+  $("objective").textContent=left?left+" HOSTILES REMAIN"+(alert?" · "+alert+" ALERT":""):"EXTRACT · "+use;
   const distance=Math.hypot(s.player.position[0]-run.level.exit[0],s.player.position[2]-run.level.exit[1]);
-  status=!left&&distance<1.1?"PRESS E TO EXTRACT":"EXIT "+Math.ceil(distance)+" m";
+  status=!left&&distance<1.1?"PRESS "+use+" TO EXTRACT":"EXIT "+Math.ceil(distance)+" m";
  }
- $("status").textContent=s.timer.reloadRemaining?"RELOADING":s.timer.ammo===0?"EMPTY · R RELOAD":status;
+ $("status").textContent=s.timer.reloadRemaining?"RELOADING":s.timer.ammo===0?"EMPTY · "+(pad.active?"X":"R")+" RELOAD":status;
  $("weaponName").textContent=s.weaponLabel.split(" ")[0];
  $("cross").classList.toggle("hit",s.presentation.hit>0);$("cross").textContent=s.presentation.hit>0?"×":"+";
  const marked=s.mission?.targets.includes(s.lastHit?.target)&&s.tick-s.lastHit.tick<90?
@@ -253,14 +257,20 @@ function renderFailure(e){
 function frame(now){
  try{
  const elapsed=now-previous,dt=Math.min(.1,Math.max(0,elapsed/1000));previous=now;
+ pad.poll(paused);
  if(run&&view&&!view.renderer.getContext().isContextLost()){
   if(paused&&run.mission&&!repaint)return;
   repaint=false;
   if(!paused&&run.phase==="running"){
    accumulator+=dt;let count=0;
    while(accumulator>=1/60&&count++<6&&run.phase==="running"){
-    accumulator-=1/60;const s=run.step(controls.take());
-    playEvents(s.events);
+    accumulator-=1/60;
+    const command=pad.active
+     ?pad.take(Number($("sense").value),$("invert").checked,run.feel.presentation().selected)
+     :controls.take();
+    const s=run.step(command);
+    view.observe(s);
+    sound?.step(s);
    }
    if(run.phase!=="running"){
     const clear=run.mission?(run.level.deck===finalDeck?"SHIFT COMPLETE":"Deck cleared. Lift ready."):"SECTOR CLEARED — extraction complete.";
@@ -276,5 +286,5 @@ window.addEventListener("pagehide",event=>{
  if(event.persisted)return;
  closed=true;
  view?.dispose();revenant?.dispose();
- shots?.dispose();audio?.close().catch(()=>{});
+ sound?.dispose();audio?.close().catch(()=>{});
 });

@@ -76,7 +76,7 @@ function signs(view,theme,level,rooms){
   const title=r.role==="entry"?"ACCESS":r.role==="exit"?"LIFT":level.nodes.some(n=>n.room===r.id)?["KEY","PUMP","UPLINK","","RELAY"][level.deck]:level.supplies.some(n=>n.room===r.id)?"SUPPLIES":FAMILIES[r.family].label;
   paint(i+1,"#101920",()=>header(r.number,title));
  }
- paint(16,"#0c131a",()=>{
+ paint(22,"#0c131a",()=>{
   for(let i=0;i<8;i++){
    ctx.fillStyle="#363f49";ctx.fillRect(6,6+15*i,500,7);
    ctx.fillStyle="#606e79";ctx.fillRect(6,5+15*i,500,2);
@@ -284,7 +284,7 @@ export function installShift(view,level,make){
     const width=Math.min(w-.65,3.6);
     trim(0,1.63,.025,width+.12,1.12,.05,iron);
     const label=featured.has(span)?(room.role==="entry"?18:roomNo)
-     :(level.deck===3||dx!==0)?21:16;
+     :(level.deck===3||dx!==0)?21:22;
     panels.add(label,span,0,1.68,.055,width,.84);
     for(const side of [-1,1]){
      trim(side*(width/2+.04),1.68,.065,.06,1.03,.065,steel);
@@ -385,7 +385,7 @@ export function installShift(view,level,make){
   const tall=h>2;
   for(const side of [-1,1]){
    const face={x,z:z+side*d/2,dx:0,dz:side};
-   panels.add(tall?16:17,face,0,tall?1.63:.61,.008,w*.76,tall?.75:.24);
+   panels.add(tall?22:17,face,0,tall?1.63:.61,.008,w*.76,tall?.75:.24);
    for(const sx of [-1,1]){
     part("box",x+sx*(w/2-.1),h/2,z+side*d/2,.17,h,.08,iron);
     if(tall)part("light",x+sx*(w/2-.1),1.53,z+side*(d/2+.045),.037,1.85,.02,glow);

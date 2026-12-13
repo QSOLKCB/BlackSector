@@ -59,3 +59,7 @@ FOUNDRY commit `366eeb755ec2dfcaad4fa8af287f48352a447064`, tree `015edbcb3c06ab7
 ### Revenant
 
 The animated suit in `assets/revenant.bin` adapts [UXC SANI (uxsani), model 2678 via Pixabay](https://pixabay.com/3d-models/model-cgi-vfx-3d-render-blender-2678/). The artwork retains the [Pixabay Content License](https://pixabay.com/service/terms/). BlackSector supplies the fitting, skeletal weights, poses, material and encounter integration. See [asset terms and provenance](REVENANT.md) for the FOUNDRY benchmark and exact file identities.
+
+### Deep Shift evacuation clock
+
+The existing local Combat3D adaptation reserves 5,400 additional ticks for the Black Core evacuation. The ordinary deck deadline remains 36,000 ticks. The longest valid run can reach 41,400 ticks when evacuation begins on the last deck tick. Actor, geometry and event budgets are unchanged. The original VANILLAJS files remain untouched. The adaptation digest is recorded in `vendor/lock.json`.

@@ -1,7 +1,9 @@
 // SPDX-License-Identifier: Apache-2.0
 import {test,expect} from "bun:test";
 import {generateShift} from "../src/generation/shift.js";
-import {Session,idle,verifyReplay} from "../src/game/session.js";
+import {Session,idle,verifyReplay,MAX_TICKS} from "../src/game/session.js";
+import {Combat3D,COMBAT3D_LIMITS} from "../src/game/engine/combat3d.js";
+import {SENTINEL} from "../src/game/armoury.js";
 import {ShiftMission,LINK_TICKS,ESCAPE_TICKS} from "../src/game/shift.js";
 import {shiftHud,clock} from "../src/render/shift-hud.js";
 import {destinations,ShiftRoute} from "../src/render/shift-route.js";
@@ -11,6 +13,21 @@ import {hiddenRig} from "../src/render/occlusion.js";
 const levelFor=deck=>generateShift(2096,deck).level;
 const place=(run,[x,z])=>run.combat.setPoses([{id:"player",position:[x,0,z],height:1.8}]);
 const use=()=>({...idle(),interact:true});
+
+test("The last possible Black Core evacuation fits the bounded simulation clock",()=>{
+  const clock=new Combat3D({
+    actors:[{id:"player",team:0,position:[0,0,0],health:100,armour:0}],
+    weapons:[SENTINEL]
+  });
+  const mission=new ShiftMission(levelFor(4),[]);
+  mission.nodes.forEach(n=>n.active=true);
+  mission.step({pos:[0,0],interact:false,enemies:[],tick:MAX_TICKS,events:[]});
+  expect(mission.deadline).toBe(MAX_TICKS+ESCAPE_TICKS);
+  expect(COMBAT3D_LIMITS.ticks).toBe(mission.deadline);
+  for(let i=0;i<mission.deadline;i++)clock.step();
+  expect(clock.snapshot().tick).toBe(mission.deadline);
+  expect(()=>clock.step()).toThrow("combat tick limit");
+});
 
 test("Key, locked lift, cancel barrier, immutable snapshots and optional combat",()=>{
   const level=levelFor(0),run=new Session(level);

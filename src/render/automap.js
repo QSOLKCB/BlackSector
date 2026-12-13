@@ -30,11 +30,13 @@ export class Automap{
   for(let i=0;i<cells.length;i++)if(cells[i])rect(i%width,Math.floor(i/width),1,1,cells[i]===1?"#15212a":"#aa8b62");
   g.font="9px monospace";g.textAlign="center";g.textBaseline="middle";g.fillStyle="#f1f3f4";
   for(const room of rooms)g.fillText(room.number,this.x+room.cx*this.scale,this.z+room.cz*this.scale);
-  g.font="11px monospace";g.textAlign="left";g.fillStyle="#afc5ce";g.fillText(this.route?"M  MAP    ◆ TASK    ◇ LIFT    + HEALTH":"M · MAP   ◇ EXIT   ■ GATE",8,249);
+
  }
- draw(s){
+ draw(s,pad=false){
   const g=this.ctx,scale=this.scale,x=this.x,z=this.z,at=p=>[x+p[0]*scale,z+p[1]*scale];
   g.drawImage(this.background,0,0);
+  g.font="11px monospace";g.textAlign="left";g.fillStyle="#afc5ce";
+  g.fillText((pad?"VIEW":"M")+"  MAP    "+(this.route?"◆ TASK    ◇ LIFT    + HEALTH":"◇ EXIT   ■ GATE"),8,249);
   const states=new Map((s.doors??[]).map(d=>[d.id,d.open]));
   for(const gate of this.data.doors){
    const [gx,gz]=at([gate.center[0],gate.center[2]]);

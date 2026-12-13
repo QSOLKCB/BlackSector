@@ -7,6 +7,7 @@ import {materialMaps,industrialEnvironment} from "./materials.js";
 import {Bloom} from "./bloom.js";
 import {setupHDR,drawWithFallback} from "./recovery.js";
 import {ImpactFX} from "./impact-fx.js";
+import {SectorFX} from "./sector-fx.js";
 import {installIndustrial,animateIndustrial} from "./industrial-view.js";
 import {revenantActor} from "./revenant.js";
 import {hiddenRig} from "./occlusion.js";
@@ -151,6 +152,7 @@ export class View{
     const impact=new T.Mesh(impactGeo,im);impact.visible=false;this.scene.add(impact);this.impacts.push(impact);
    }
    this.fx=this.profile.particles?new ImpactFX(this.profile.particles,this.scene,this.geos,this.mats):null;
+   if(this.profile.texture)this.sectorFX=new SectorFX(this,run);
    this.renderer.info.autoReset=false;
    this.previousPlayer=null;this.walkPhase=0;
   }catch(e){this.dispose();throw e;}
@@ -165,6 +167,7 @@ export class View{
   this.revenant?.releaseGPU();
   this.revenant=asset;
  }
+ observe(s){this.sectorFX?.observe(s);}
  render(s,settings){
   const w=this.canvas.clientWidth,h=this.canvas.clientHeight;if(!w||!h)return;
   if(this.disposed)return;
@@ -214,9 +217,10 @@ export class View{
   this.beacons?.update(s);
   if(this.shift)this.shift.update(s);else animateIndustrial(this.industrial,s.tick);
   this.fx?.update(s);
+  this.sectorFX?.update(s,this.camera.quaternion);
   this.renderer.info.reset();
   drawWithFallback(this,settings);
   const info=this.renderer.info;Object.assign(this.metrics,{calls:info.render.calls,triangles:info.render.triangles,width:this.canvas.width,height:this.canvas.height,ratio});
  }
- dispose(){if(this.disposed)return;this.disposed=true;this.setRevenant(null);this.beacons?.dispose();this.shift?.dispose();this.bloom?.dispose();if(this.scene)this.scene.environment=null;this.environment?.dispose();for(const g of this.geos)g.dispose();for(const m of this.mats)m.dispose();for(const t of this.textures)t.dispose();for(const l of this.lights??[])l.dispose();this.shadow?.dispose();this.key?.dispose();this.flashLight?.dispose();this.renderer?.dispose();}
+ dispose(){if(this.disposed)return;this.disposed=true;this.setRevenant(null);this.sectorFX?.dispose();this.beacons?.dispose();this.shift?.dispose();this.bloom?.dispose();if(this.scene)this.scene.environment=null;this.environment?.dispose();for(const g of this.geos)g.dispose();for(const m of this.mats)m.dispose();for(const t of this.textures)t.dispose();for(const l of this.lights??[])l.dispose();this.shadow?.dispose();this.key?.dispose();this.flashLight?.dispose();this.renderer?.dispose();}
 }

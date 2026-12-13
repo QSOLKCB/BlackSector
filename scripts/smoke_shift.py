@@ -63,7 +63,7 @@ def check_model(page):
     }""")
 
 
-def play_deck(page, deck, evidence, render_every):
+def play_deck(page, deck, evidence, render_every, route_size):
     page.evaluate("""async renderEvery => {
         const {observeShift}=await import('./tests/support/shift-driver.js');
         window.observer=observeShift(renderEvery);
@@ -84,7 +84,8 @@ def play_deck(page, deck, evidence, render_every):
             page.evaluate("document.pointerLockElement===document.getElementById('view')"),
             "failed to capture the mouse: " + page.locator("#message").inner_text())
     require(start.get("deck") == deck and start["seed"] == 2096, f"incorrect deck {start}")
-    require(start["rooms"] == 7 + deck and not start["mission"]["ready"], "unexpected initial mission")
+    expected_rooms = (12 if route_size == "expanded" else 7) + deck
+    require(start["rooms"] == expected_rooms and not start["mission"]["ready"], "unexpected initial mission")
     require(start["counts"]["shots"] == 0, "capture fired")
     require(start["atInitialAim"], "pointer capture moved the camera")
     frame = start["pixels"]
@@ -148,7 +149,8 @@ def play_deck(page, deck, evidence, render_every):
     require(result["phase"] == "extracted" and result["mission"]["ready"], f"failed to extract {result}")
     if deck == 0:
         returning = result["mission"]["returning"]
-        require(len(set(returning)) == 2 and result["counts"]["kills"] == 7, "missing return encounter")
+        require(len(set(returning)) == 2 and result["counts"]["kills"] == (11 if route_size == "expanded" else 7),
+                "missing return encounter")
         require(result["returns"] == [{"tick": result["mission"]["alarmTick"], "count": 2}], "bad key alarm")
         require(set(result["suits"]) == set(returning), "patrol model mismatch")
     elif deck == 4:
@@ -160,6 +162,7 @@ def play_deck(page, deck, evidence, render_every):
         require(frames["drawn"] == frames["requested"], "skipped WebGL frames")
     require(result["replayEqual"] and all(result["inputs"].values()), f"replay or input failure {result}")
     require(all(result["counts"].values()), f"gameplay coverage incomplete {result}")
+    require(all(result["effects"].values()), f"missing rendered destruction effects {result['effects']}")
     require(page.locator("#menu").is_visible(), "missing results screen")
     require(page.locator("#next").is_visible() == (deck < 4), "wrong descent action")
     print(json.dumps(result), flush=True)
@@ -171,6 +174,7 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--evidence", type=Path, required=True)
     parser.add_argument("--chromium", type=Path, help="optional local Chromium executable")
+    parser.add_argument("--route-size", choices=("standard","expanded"), default="expanded")
     parser.add_argument("--render-every", type=int, default=1,
                         help="sample every Nth WebGL draw plus key frames for slower software renderers")
     args = parser.parse_args()
@@ -204,15 +208,18 @@ def main():
                     page.clock.pause_at(clock + timedelta(seconds=1))
                     page.goto(origin)
                     model = check_model(page)
+                    require(page.input_value("#routeSize") == "expanded", "unexpected campaign default")
+                    page.select_option("#routeSize", args.route_size)
                     page.select_option("#quality", "low")
                     page.locator("#seed").fill("2096")
-                    results = [play_deck(page, deck, args.evidence, args.render_every)
+                    results = [play_deck(page, deck, args.evidence, args.render_every, args.route_size)
                                for deck in range(5)]
                     require("SHIFT COMPLETE" in page.locator("#message").inner_text(), "missing final recap")
                     page.screenshot(path=args.evidence / "complete.png")
                     require(not errors and not external, f"errors {errors}, external requests {external}")
                     names = ["complete.png"] + [f"deck-{n}.png" for n in range(1, 6)]
-                    receipt = {"browser": browser.version, "model": model, "results": results, "errors": errors,
+                    receipt = {"browser": browser.version, "routeSize": args.route_size,
+                               "model": model, "results": results, "errors": errors,
                                "external": external, "renderer": "SwiftShader, controlled clock",
                                "screenshots": {name: hashlib.sha256((args.evidence / name).read_bytes()).hexdigest()
                                                for name in names}}

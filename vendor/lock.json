@@ -143,9 +143,9 @@
           "gitBlobSha256": "7884782be558744f7ce72f7511d3022b4264248929f215694e49e2a3d6a81108",
           "sourceSha256": "635ab98c2d654330c0d329c2f2cdbbab57ffde0b027d38cf554ccc10d1dc1c50",
           "destination": "src/game/engine/combat3d.js",
-          "sha256": "03c05a9371432dfb21325d2288c3a80b55f9a205b8ab69fcb3ce5df402102139",
+          "sha256": "ba319a644d90a770cc322f4500173b126c56c3ca77acb7855cabfc802f4152d2",
           "licence": "Apache-2.0",
-          "changes": "Five definitions, selected-weapon ammunition pickup, relative import paths; BS-006 atomic validated solid replacement for latched gates"
+          "changes": "Five definitions, selected-weapon ammunition pickup, relative import paths; BS-006 atomic validated solid replacement for latched gates, 90-second Deep Shift evacuation reserve"
         },
         {
           "source": "vendor/vanillajs/modules/weapon-feel/index.js",

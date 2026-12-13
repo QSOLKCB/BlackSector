@@ -13,10 +13,13 @@ export const MAX_TICKS=36000;
 const STEP=1/60, DRY_FIRE_TICKS=12;
 const xyz=(p,y=0)=>[p[0],y,p[1]],xz=p=>[p[0],p[2]],distance=(a,b)=>Math.hypot(a[0]-b[0],a[1]-b[1]);
 export const idle=()=>({x:0,z:0,yaw:0,pitch:0,held:false,trigger:false,reload:false,interact:false,ads:false,cancel:false,select:-1});
-const SHIFT_REPLAY="blacksector.commands.v5",INTAKE_REPLAY="blacksector.commands.v6";
+const SHIFT_REPLAY="blacksector.commands.v5",INTAKE_REPLAY="blacksector.commands.v6",EXPANDED_REPLAY="blacksector.commands.v7";
 const PRE_ALARM=Symbol("original Intake replay");
 function replayFormat(level){
- if(level.format===SHIFT_FORMAT)return level.deck===0?INTAKE_REPLAY:SHIFT_REPLAY;
+ if(level.format===SHIFT_FORMAT){
+  if(Object.getOwnPropertyDescriptor(level,"routeSize")?.value==="expanded")return EXPANDED_REPLAY;
+  return level.deck===0?INTAKE_REPLAY:SHIFT_REPLAY;
+ }
  return level.format===COMPLEX_FORMAT?"blacksector.commands.v4":"blacksector.commands.v3";
 }
 function admitCommand(c){
@@ -33,7 +36,7 @@ export class Session{
  constructor(level,recipe,replayMode){
   this.armoury=admitArmoury(recipe);
   this.world=compileLevel(level);this.level=structuredClone(level);
-  this.#intake=replayFormat(this.level)===INTAKE_REPLAY&&replayMode!==PRE_ALARM;
+  this.#intake=this.level.format===SHIFT_FORMAT&&this.level.deck===0&&replayMode!==PRE_ALARM;
   this.staticWorld=this.world;this.gates=this.level.format===COMPLEX_FORMAT?this.level.doors:[];this.opened=new Set();
   this.roster=hostileRoster(level);
   if(this.level.format===SHIFT_FORMAT){

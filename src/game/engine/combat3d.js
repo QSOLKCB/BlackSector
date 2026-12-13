@@ -4,7 +4,9 @@
 import {aabb,raycast} from '../../../vendor/fpsjs/vendor/vanillajs/modules/collision/index.js';
 import {ProjectileSystem} from '../../../vendor/fpsjs/vendor/vanillajs/modules/projectiles/index.js';
 import {WeaponTimer} from '../../../vendor/fpsjs/vendor/vanillajs/modules/weapons/index.js';
-export const COMBAT3D_LIMITS=Object.freeze({actors:16,solids:256,projectiles:64,events:4096,ticks:36000});
+// Deep Shift's evacuation may start on the final tick of the ten-minute deck.
+// Session enforces the ordinary deadline. Only the last escape uses this reserve.
+export const COMBAT3D_LIMITS=Object.freeze({actors:16,solids:256,projectiles:64,events:4096,ticks:36000+90*60});
 export function fpsRecord(v,keys){
   if(!v||![Object.prototype,null].includes(Object.getPrototypeOf(v)))throw new TypeError('plain record required');
   const d=Object.getOwnPropertyDescriptors(v),own=Reflect.ownKeys(v);
