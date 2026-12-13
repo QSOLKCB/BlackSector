@@ -1,16 +1,38 @@
 // SPDX-License-Identifier: Apache-2.0
+import {generateShift} from "./generation/shift.js";
+import {DECKS} from "./game/shift.js";
+import {shiftHud,clock} from "./render/shift-hud.js";
+import {drawStack} from "./render/stack.js";
 import {generateLevel,fixedFixture} from "./generation/level.js";
 import {generateComplex} from "./generation/complex.js";
 import {COMPLEX_ENABLED,requireComplexApproval} from "./game/milestone.js";
 import {Automap} from "./render/automap.js";
-import {Session} from "./game/session.js";
+import {Session,MAX_TICKS} from "./game/session.js";
 import {DEFAULT_ARMOURY,tuneArmoury,serializeArmoury} from "./game/armoury.js";
 import {Controls} from "./game/input.js";
 import {View} from "./render/view.js";
 import {frameSummary} from "./render/visual-profile.js";
 const $=id=>document.getElementById(id),canvas=$("view"),controls=new Controls();
 let run=null,view=null,previous=0,accumulator=0,paused=true,audio=null;
-let recipe=DEFAULT_ARMOURY;
+let recipe=DEFAULT_ARMOURY, completed=[];
+const finalDeck=DECKS.length-1;
+const seedInput=()=>{
+ const value=$("seed").value;
+ if(!/^\d+$/.test(value)||Number(value)>0xffffffff)throw Error("Enter a seed from 0 to 4294967295.");
+ return Number(value);
+};
+function preview(){
+ if($("setup").hidden)return;
+ const seed=Number($("seed").value);
+ $("stack").hidden=false;
+ if(Number.isInteger(seed)&&seed>=0&&seed<=0xffffffff)drawStack($("stack"),seed,0);
+}
+$("seed").addEventListener("input",preview);
+$("shuffle").onclick=()=>{
+ $("seed").value=crypto.getRandomValues(new Uint32Array(1))[0];
+ preview();
+};
+preview();
 const tuneKeys={recoil:"tuneRecoil",interval:"tuneInterval",spread:"tuneSpread",reload:"tuneReload"};
 function showTune(){const p=recipe.profiles[Number($("tuneWeapon").value)].weapon;for(const [key,id] of Object.entries(tuneKeys))$(id).value=p[key];}
 $("tuneWeapon").onchange=showTune;
@@ -36,7 +58,36 @@ function beep(freq,duration,volume=.035,type="triangle"){
 }
 function audioStart(){try{audio??=new AudioContext();audio.resume().catch(()=>{});}catch{}}
 function pause(message){
- paused=true;controls.lock(false);accumulator=0;resetMetrics();$("menu").hidden=false;$("resume").hidden=!run||run.phase!=="running";$("message").textContent=message;
+ paused=true;controls.lock(false);accumulator=0;resetMetrics();
+ const shift=run?.mission, cleared=run?.phase==="extracted";
+ const last=cleared&&shift?.deck===finalDeck;
+ const advance=cleared&&shift&&!last;
+ $("menu").hidden=false;
+ $("menu").classList.toggle("ingame",!!run);
+ $("resume").hidden=!run||run.phase!=="running";
+ $("resume").textContent=run?.mission&&run.commands.length===0?"Enter "+DECKS[run.level.deck].name:"Resume";
+ $("retry").hidden=!shift||cleared;
+ $("next").hidden=!advance;
+ $("restart").hidden=!run;$("restart").textContent="New game";
+ $("setup").hidden=!!run;
+ $("recap").hidden=!shift;
+ $("message").textContent=message;
+ $("stack").hidden=!!run&&!shift;
+ if(shift){
+  const index=shift.deck;
+  const s=run.snapshot();
+  const rows=[...completed,{ticks:s.tick,kills:s.player.kills}];
+  const total=key=>rows.reduce((n,r)=>n+r[key],0);
+  const nextDeck=index+Number(advance);
+  $("recap").textContent="Seed "+run.level.requestedSeed+"   /   "+total("kills")+" kills   /   "+clock(total("ticks"));
+  $("chapter").textContent=last?"All decks clear":"0"+(nextDeck+1)+"    /    "+DECKS[nextDeck].name;
+  $("brief").textContent=last?"The core is offline. All five decks cleared.":DECKS[nextDeck].brief;
+  $("next").textContent="Descend to "+DECKS[nextDeck].name;
+  drawStack($("stack"),run.level.requestedSeed,nextDeck,last);
+ }else{
+  $("chapter").textContent=run?(run.level.kind==="fixture"?"Training room":"Single sector"):"Deep Shift";
+  $("brief").textContent=run?"Clear the sector and use E at the green exit.":"Steal the access key, descend through five decks and shut down the Black Core.";
+ }
  if(document.pointerLockElement===canvas)document.exitPointerLock();
 }
 function capture(suppressButton=false){if(!run||run.phase!=="running")return;controls.capture();if(!suppressButton)controls.up(0);audioStart();try{const result=canvas.requestPointerLock();result?.catch?.(()=>pause("Pointer lock denied; click Resume to retry."));}catch{pause("Pointer lock unavailable.");}}
@@ -44,31 +95,67 @@ const complexOption=$("layout").querySelector('option[value="complex"]');
 complexOption.disabled=!COMPLEX_ENABLED;
 $("layout").value=COMPLEX_ENABLED?"complex":"legacy";
 if(!COMPLEX_ENABLED)complexOption.textContent="Complex (12 rooms) — qualification pending";
-let automap=null,mapVisible=true;
+let automap=null,mapVisible=true,repaint=false;
+window.addEventListener("resize",()=>{repaint=true;});
+$("options").addEventListener("input",()=>{repaint=true;});
 function toggleMap(){mapVisible=!mapVisible;$("automap").hidden=!mapVisible;}
-function start(fixture){
+function start(mode){
  if(document.pointerLockElement===canvas)document.exitPointerLock();
  let replacing=false;
  try{
-  const seedText=$("seed").value;if(!fixture&&!/^\d+$/.test(seedText))throw Error("Enter a valid unsigned integer seed.");
-  const layout=$("layout").value;
-  if(!fixture&&layout==="complex")requireComplexApproval();
-  if(!fixture&&!["legacy","complex"].includes(layout))throw Error("Unknown facility layout.");
-  const result=fixture?{ok:true,level:fixedFixture()}:layout==="legacy"?generateLevel(Number(seedText)):generateComplex(Number(seedText));
+  const continuing=mode==="next"||mode==="retry";
+  let result,history=[];
+  if(continuing){
+   if(!run?.mission)return;
+   const advance=mode==="next";
+   if(advance!==(run.phase==="extracted")||advance&&run.level.deck>=finalDeck)return;
+   const s=run.snapshot();
+   history=advance?[...completed,{ticks:s.tick,kills:s.player.kills}]:completed;
+   result=generateShift(run.level.requestedSeed,run.level.deck+Number(advance));
+  }else if(mode==="shift")result=generateShift(seedInput(),0);
+  else if(mode==="fixture")result={ok:true,level:fixedFixture()};
+  else{
+   const layout=$("layout").value;
+   if(layout==="complex")requireComplexApproval();
+   if(!["legacy","complex"].includes(layout))throw Error("Unknown facility layout.");
+   result=layout==="legacy"?generateLevel(seedInput()):generateComplex(seedInput());
+  }
   if(!result.ok)throw Error("Generation exhausted. Choose another seed or the training room.");
-  const next=new Session(result.level,recipe);replacing=true;view?.dispose();view=null;run=null;
-  view=new View(canvas,next,$("quality").value);run=next;automap=new Automap($("automap"),next.level);$("automap").hidden=!mapVisible;resetMetrics();controls.reset(0);$("hud").hidden=false;
-  view.render(run.snapshot(),settings());pause(view.metrics.hdrStatus==="fallback"?"HDR unavailable; direct rendering active. Click Resume.":"Sector ready. Click Resume to capture the mouse.");
+  const next=new Session(result.level,continuing?run.armoury:recipe);
+  replacing=true;view?.dispose();view=null;run=null;
+  view=new View(canvas,next,$("quality").value);run=next;completed=history;
+  automap=new Automap($("automap"),next.level);$("automap").hidden=!mapVisible;
+  resetMetrics();controls.reset(0);$("hud").hidden=false;
+  $("tuning").open=$("options").open=false;
+  $("deck").textContent=run.mission?"0"+(run.level.deck+1)+" / "+DECKS[run.level.deck].name:"BlackSector";
+  const initial=run.snapshot();
+  view.render(initial,settings());drawHud(initial);
+  pause(view.metrics.hdrStatus==="fallback"?"HDR unavailable. Direct rendering active.":
+   run.mission?"Follow the map line. Press E to interact.":"Sector ready. Resume to capture the mouse.");
  }catch(e){if(replacing)renderFailure(e);else pause(String(e.message));}
 }
-$("start").onclick=()=>start(false);$("fixture").onclick=()=>start(true);$("resume").onclick=()=>capture(false);
+for(const mode of ["start","shift","next","retry","fixture"])$(mode).onclick=()=>start(mode);
+$("resume").onclick=()=>capture(false);
+$("restart").onclick=()=>{
+ // Opening the launch controls leaves the current deck resumable until
+ // another session has been generated successfully.
+ $("setup").hidden=!$("setup").hidden;
+ if($("setup").hidden)pause($("message").textContent);
+ else{
+  $("restart").textContent="Close setup";
+  $("recap").hidden=true;
+  $("chapter").textContent="New game";
+  $("brief").textContent="Choose a seed for a new run. Starting a game replaces the current session.";
+  preview();
+ }
+};
 canvas.addEventListener("mousedown",e=>{if(document.pointerLockElement!==canvas){if(e.button===0)capture(true);return;}controls.down(e.button);});
 document.addEventListener("mouseup",e=>controls.up(e.button));
 canvas.addEventListener("wheel",e=>{if(document.pointerLockElement!==canvas||!run||!e.deltaY)return;e.preventDefault();const selected=controls.select>=0?controls.select:run.snapshot().presentation.selected;controls.choose((selected+(e.deltaY>0?1:3))%4);},{passive:false});canvas.addEventListener("contextmenu",e=>e.preventDefault());
 document.addEventListener("pointerlockchange",()=>{const locked=document.pointerLockElement===canvas;controls.lock(locked);paused=!locked;accumulator=0;if(locked){$("menu").hidden=true;previous=performance.now();resetMetrics();}else if(run&&run.phase==="running")pause("Paused. Resume to continue.");});
 document.addEventListener("pointerlockerror",()=>pause("Pointer lock denied."));
 document.addEventListener("mousemove",e=>controls.look(e.movementX,e.movementY,Number($("sense").value),$("invert").checked));
-document.addEventListener("keydown",e=>{if(e.code==="Escape"&&run)pause("Paused.");if(document.pointerLockElement===canvas){if(e.code==="KeyM"&&!e.repeat)toggleMap();else controls.key(e.code,true);e.preventDefault();}});
+document.addEventListener("keydown",e=>{if(e.code==="Escape"&&run&&!paused)pause("Paused.");if(document.pointerLockElement===canvas){if(e.code==="KeyM"&&!e.repeat)toggleMap();else controls.key(e.code,true);e.preventDefault();}});
 document.addEventListener("keyup",e=>controls.key(e.code,false));
 window.addEventListener("blur",()=>{if(run&&!paused)pause("Focus lost. Paused.");});
 document.addEventListener("visibilitychange",()=>{if(document.hidden&&run&&!paused)pause("Paused.");});
@@ -76,12 +163,29 @@ canvas.addEventListener("webglcontextlost",e=>{e.preventDefault();pause("Graphic
 function drawHud(s){
  if(mapVisible)automap?.draw(s);
  $("health").textContent=Math.ceil(s.player.health);$("ammo").textContent=s.timer.ammo+" / "+s.timer.reserve;
- const alive=s.enemies.filter(e=>e.health>0),left=alive.length,alert=alive.filter(e=>e.mode==="engage"||e.mode==="pursue"||e.mode==="investigate").length;$("objective").textContent=left?left+" HOSTILES REMAIN"+(alert?" · "+alert+" ALERT":""):"EXTRACT · E";
- const distance=Math.hypot(s.player.position[0]-run.level.exit[0],s.player.position[2]-run.level.exit[1]);
- $("status").textContent=s.timer.reloadRemaining?"RELOADING":!left&&distance<1.1?"PRESS E TO EXTRACT":s.timer.ammo===0?"EMPTY · R RELOAD":"EXIT "+Math.ceil(distance)+" m";
+ const alive=s.enemies.filter(e=>e.health>0);
+ const left=alive.length,alert=alive.filter(e=>["engage","pursue","investigate"].includes(e.mode)).length;
+ $("hpBar").style.width=Math.max(0,s.player.health)+"%";
+ $("prompt").hidden=true;
+ $("objective").classList.toggle("urgent",!!s.mission?.deadline);
+ let status;
+ if(s.mission){
+  const {objective,prompt}=shiftHud(s,run.level.exit);
+  $("objective").textContent=objective;
+  $("prompt").hidden=!prompt;$("prompt").textContent=prompt;
+  status=alert?alert+" ALERT":left+" HOSTILES";
+  if(!s.mission.deadline&&s.tick>=MAX_TICKS-3600)status="DECK LIMIT  "+clock(MAX_TICKS-s.tick);
+ }else{
+  $("objective").textContent=left?left+" HOSTILES REMAIN"+(alert?" · "+alert+" ALERT":""):"EXTRACT · E";
+  const distance=Math.hypot(s.player.position[0]-run.level.exit[0],s.player.position[2]-run.level.exit[1]);
+  status=!left&&distance<1.1?"PRESS E TO EXTRACT":"EXIT "+Math.ceil(distance)+" m";
+ }
+ $("status").textContent=s.timer.reloadRemaining?"RELOADING":s.timer.ammo===0?"EMPTY · R RELOAD":status;
  $("weaponName").textContent=s.weaponLabel.split(" ")[0];
  $("cross").classList.toggle("hit",s.presentation.hit>0);$("cross").textContent=s.presentation.hit>0?"×":"+";
- $("hitFeedback").textContent=s.lastKill!==null&&s.tick-s.lastKill<36?"TARGET DISABLED":s.lastHit&&s.tick-s.lastHit.tick<24?"HIT "+Math.ceil(s.lastHit.amount):"";
+ const marked=s.mission?.targets.includes(s.lastHit?.target)&&s.tick-s.lastHit.tick<90?
+  s.enemies.find(e=>e.id===s.lastHit.target):null;
+ $("hitFeedback").textContent=marked?(s.mission.deck===4?"WARDEN ":"GUARDIAN ")+Math.ceil(marked.health/marked.maxHealth*100)+"%":s.lastKill!==null&&s.tick-s.lastKill<36?"TARGET DISABLED":s.lastHit&&s.tick-s.lastHit.tick<24?"HIT "+Math.ceil(s.lastHit.amount):"";
  $("hurt").style.opacity=String(Math.min(.7,s.presentation.hurt*2));
  const strip=$("weaponStrip");if(!strip.children.length)for(const name of ["1 AR-09","2 HX-12","3 VX-7","4 SR-4"]){const el=document.createElement("span");el.textContent=name;strip.append(el);}
  Array.from(strip.children).forEach((el,i)=>el.classList.toggle("active",i===s.presentation.selected));
@@ -95,13 +199,18 @@ function frame(now){
  try{
  const elapsed=now-previous,dt=Math.min(.1,Math.max(0,elapsed/1000));previous=now;
  if(run&&view&&!view.renderer.getContext().isContextLost()){
+  if(paused&&run.mission&&!repaint)return;
+  repaint=false;
   if(!paused&&run.phase==="running"){
    accumulator+=dt;let count=0;
    while(accumulator>=1/60&&count++<6&&run.phase==="running"){
     accumulator-=1/60;const s=run.step(controls.take());
-    for(const e of s.events){if(e.type==="shot"){const sound={service:[130,.075,.045,"sawtooth"],pulse:[340,.05,.035,"square"],heavy:[65,.19,.075,"sawtooth"],signal:[520,.11,.05,"triangle"],sentinel:[230,.075,.035,"sawtooth"]}[e.weapon];if(sound)beep(...sound);}if(e.type==="damage"&&e.source==="player")beep(850,.055);if(e.type==="elimination"&&e.source==="player")beep(1150,.16);if(e.type==="dry-fire")beep(90,.045,.025,"square");if(e.type==="supply"||e.type==="reload-complete")beep(440,.13);if(e.type==="gate-open")beep(180,.18,.035,"triangle");}
+    for(const e of s.events){if(e.type==="shot"){const sound={service:[130,.075,.045,"sawtooth"],pulse:[340,.05,.035,"square"],heavy:[65,.19,.075,"sawtooth"],signal:[520,.11,.05,"triangle"],sentinel:[230,.075,.035,"sawtooth"]}[e.weapon];if(sound)beep(...sound);}if(e.type==="damage"&&e.source==="player")beep(850,.055);if(e.type==="elimination"&&e.source==="player")beep(1150,.16);if(e.type==="dry-fire")beep(90,.045,.025,"square");if(e.type==="supply"||e.type==="reload-complete")beep(440,.13);if(e.type==="uplink-start"||e.type==="node-active"||e.type==="guardian-down")beep(990,.25,.055,"sine");if(e.type==="lift-ready"){beep(660,.45,.055,"sine");beep(1320,.7,.03,"sine");}if(e.type==="gate-open")beep(180,.18,.035,"triangle");}
    }
-   if(run.phase!=="running")pause(run.phase==="extracted"?"SECTOR CLEARED — extraction complete.":run.phase==="dead"?"SIGNAL LOST — try again.":"Time limit reached.");
+   if(run.phase!=="running"){
+    const clear=run.mission?(run.level.deck===finalDeck?"SHIFT COMPLETE":"Deck cleared. Lift ready."):"SECTOR CLEARED — extraction complete.";
+    pause(run.phase==="extracted"?clear:run.phase==="dead"?"Signal lost. Try again.":"Time limit reached.");
+   }
   }
   const s=run.snapshot();view.render(s,settings());drawHud(s);drawMetrics(elapsed);
  }

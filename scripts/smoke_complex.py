@@ -39,6 +39,7 @@ def play_ui(page, evidence):
         window.complexObserver=observeComplexUI();
     }""")
     page.select_option("#quality", "low")
+    page.locator("#options summary").click()
     page.select_option("#layout", "complex")
     page.locator("#seed").fill("2096")
     page.click("#start")

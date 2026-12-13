@@ -1,37 +1,32 @@
 ![BLACKSECTOR — Procedural first-person combat](docs/images/blacksector-banner.svg)
 
-### Procedural First-Person Combat
+## Deep Shift · five-deck playtest
 
-Deep within abandoned industrial facilities, autonomous machines have turned against their creators. Enter procedurally generated hostile sectors, eliminate enemy forces, recover supplies and fight your way to extraction.
+Steal a key, restart the coolant pumps, defend a live uplink, hunt three guardians and overload the Black Core. Once the Warden falls and both relays are down, you have **90 seconds to escape**.
 
-BlackSector combines classic FPS simplicity with modern 3D rendering, detailed procedural weapon models, atmospheric lighting, immersive audio and responsive combat.
+One seed generates **45 rooms and 43 machines across five decks**. The menu previews your route through Intake, Cold Storage, Smelter, Relay Vault and Black Core. Each deck has its own layout, lighting, overhead machinery, signs and objective. Leave patrols behind or fight for extra supplies.
 
-Built upon the combined technologies of Seclusion, VANILLAJS, FPSJS and Three.js, BlackSector prioritises visual fidelity, performance, replayability and, above all, enjoyable gameplay.
-
-No sprawling open worlds. No complicated economies. No unnecessary distractions.
-
-Just you, your weapons, and the darkness.
-
-## Development status
-
-**Pre-alpha — BS-006 Generation II candidate (unqualified).** Twelve-room facilities, branching routes, physical equipment, security gates and automap build on the Industrial Complex. See [Generation II status](docs/BS-006-STATUS.md). Native browser and exact-package owner qualification remain outstanding.
-
-- Seeded, compact industrial facilities with connected rooms, combat encounters and extraction.
-- Four distinctive fictional weapon designs adapted from Seclusion as true 3D viewmodels.
-- Three.js rendering with procedural PBR materials, lighting, shadows and effects.
-- Responsive first-person controls, original procedural audio and short replayable sessions.
-- Static, offline-capable browser distribution without a build server or CDN.
-
-## Run the candidate locally
+## Play locally
 
 ```sh
 uv run --no-project python scripts/verify_vendor.py
 uv run --no-project python -m http.server --bind 127.0.0.1 8000
 ```
 
-Open http://127.0.0.1:8000/ in a WebGL2 browser. Choose Legacy (6 rooms, default) or Training room, then Resume to capture the mouse. The 12-room Complex candidate is deferred until the exact BS-005 owner acceptance is recorded; see [qualification instructions](docs/BS-006-STATUS.md). Security gates open on approach and remain open. Press M while captured to toggle the automap. WASD, mouse, LMB fire, RMB ADS, 1–4 / mouse wheel select, R reload, E extract, Escape pause. Clear the hostiles before extracting. Exposure, headlight and bloom sliders are presentation-only. Enable Frame statistics to inspect frame intervals and draw counts. Compare Classic against High or Ultra; HDR availability is hardware-dependent. Weapon tuning is validated and applied only to a newly started session; export the recipe from the menu. Select quality before starting a new session.
+Open [localhost](http://127.0.0.1:8000/) in a desktop WebGL2 browser. Choose **Begin Deep Shift** and **Enter Intake**. Try seed 2096 on High or Ultra. Follow the gold line, tap **E** at a projection and take the lift when the route turns mint. **Retry deck** keeps your progress through earlier decks until the page closes or reloads. Stop the server with Ctrl+C.
 
-Run `bun test ./tests` with a locally authorised Bun version and record `bun --version`. This candidate is not yet a qualified release.
+| Input | Action |
+| --- | --- |
+| WASD / mouse | Move / look |
+| Left / right click | Fire / aim |
+| 1–4 or wheel / R | Switch / reload |
+| E / M / Esc | Interact or extract / toggle map / pause |
+
+**Single sector** retains the six-room elimination game. **Training room** provides a one-machine warm-up. Settings include exposure, bloom, sensitivity, inversion and frame statistics. Weapon tuning applies to new runs.
+
+[Player guide and technical checks](docs/DEEP-SHIFT.md) · [FOUNDRY projector audit](docs/DEEP-SHIFT-PROJECTORS.md)
+
+**Pre-alpha playtest.** Owner acceptance and native GPU measurements are pending. The separately gated [12-room Generation II candidate](docs/BS-006-STATUS.md) remains disabled.
 
 ## Asset Foundry (standalone tooling)
 
@@ -56,9 +51,9 @@ Open [Asset Foundry](foundry/) after starting the same local HTTP server. Choose
 
 ## Technology
 
-[Seclusion](https://github.com/QSOLKCB/Seclusion) is an asset and design donor; [FPSJS](https://github.com/QSOLKCB/FPSJS) supplies scene and spatial contracts; [VANILLAJS](https://github.com/QSOLKCB/VANILLAJS) supplies selected simulation, input, audio and combat modules; [Three.js](https://github.com/mrdoob/three.js) is the proposed rendering layer.
+[Seclusion](https://github.com/QSOLKCB/Seclusion) is an asset and design donor; [FPSJS](https://github.com/QSOLKCB/FPSJS) supplies scene and spatial contracts; [VANILLAJS](https://github.com/QSOLKCB/VANILLAJS) supplies selected simulation, input, audio and combat modules; [Three.js](https://github.com/mrdoob/three.js) is the rendering layer.
 
-Native HTML, CSS and JavaScript; Bun for JavaScript tooling; Python standard library and uv for local utilities. The target is pinned, locally served runtime dependencies. Three.js r180 and the FPSJS-pinned VANILLAJS v3.5.0 combat closure are vendored. The Seclusion service carbine recipe is adapted with attribution. Browser/offline readiness remains unverified. See the donor inventory before importing anything.
+Native HTML, CSS and JavaScript; Bun for JavaScript tooling; Python standard library and uv for local utilities. The target is pinned, locally served runtime dependencies. Three.js r180 and the FPSJS-pinned VANILLAJS v3.5.0 combat closure are vendored. The Seclusion service carbine recipe is adapted with attribution. See the donor inventory before importing anything.
 
 **Gameplay first. Graphics second. Engineering underneath.**
 

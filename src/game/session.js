@@ -1,14 +1,21 @@
 // SPDX-License-Identifier: Apache-2.0
 import {compileLevel} from "../generation/world.js";
+import {SHIFT_FORMAT} from "../generation/shift.js";
+import {ShiftMission,shiftRoster,EXIT_RANGE,ESCAPE_TICKS} from "./shift.js";
 import {COMPLEX_FORMAT} from "../generation/complex.js";
 import {collisionForGates,nearbyGates} from "./gates.js";
 import {Combat3D} from "./engine/combat3d.js";
 import {WeaponFeel} from "./engine/weapon-feel.js";
 import {admitArmoury,SENTINEL} from "./armoury.js";
 import {hostileRoster,ROLES,createBrain,planHostile,confirmHostileShot,canHostileFire,HEARING_RANGE,dropId} from "./hostiles.js";
-const STEP=1/60, MAX_TICKS=36000, DRY_FIRE_TICKS=12;
+export const MAX_TICKS=36000;
+const STEP=1/60, DRY_FIRE_TICKS=12;
 const xyz=(p,y=0)=>[p[0],y,p[1]],xz=p=>[p[0],p[2]],distance=(a,b)=>Math.hypot(a[0]-b[0],a[1]-b[1]);
 export const idle=()=>({x:0,z:0,yaw:0,pitch:0,held:false,trigger:false,reload:false,interact:false,ads:false,cancel:false,select:-1});
+function replayFormat(level){
+ if(level.format===SHIFT_FORMAT)return "blacksector.commands.v5";
+ return level.format===COMPLEX_FORMAT?"blacksector.commands.v4":"blacksector.commands.v3";
+}
 function admitCommand(c){
  const keys=Object.keys(idle());
  if(!c||Object.getPrototypeOf(c)!==Object.prototype||Reflect.ownKeys(c).length!==keys.length||
@@ -23,16 +30,21 @@ export class Session{
   this.armoury=admitArmoury(recipe);
   this.world=compileLevel(level);this.level=structuredClone(level);
   this.staticWorld=this.world;this.gates=this.level.format===COMPLEX_FORMAT?this.level.doors:[];this.opened=new Set();
-  this.roster=hostileRoster(level);this.brains=new Map(this.roster.map(e=>[e.id,createBrain(e)]));
+  this.roster=hostileRoster(level);
+  if(this.level.format===SHIFT_FORMAT){
+   this.roster=shiftRoster(level.deck,this.roster);
+   this.mission=new ShiftMission(this.level,this.roster);
+  }
+  this.brains=new Map(this.roster.map(e=>[e.id,createBrain(e)]));
   this.solids=this.world.boxes.map((b,i)=>({id:"box-"+i,box:{min:[...b.min],max:[...b.max]},material:"stone"}));
   if(this.gates.length){const collision=collisionForGates(this.staticWorld,this.gates,this.opened);this.world={...this.staticWorld,floor:collision.floor};this.solids=collision.solids;}
   this.drops=[];this.lastPlayerShot=null;this.recentDamage=new Set();
-  this.combat=new Combat3D({actors:[{id:"player",team:0,position:xyz(level.spawn),health:100,armour:0},...this.roster.map(e=>({id:e.id,team:1,position:xyz(e.position),health:ROLES[e.role].health,armour:0}))],weapons:[...this.armoury.profiles.map(p=>p.weapon),SENTINEL],solids:this.solids});
+  this.combat=new Combat3D({actors:[{id:"player",team:0,position:xyz(level.spawn),health:100,armour:0},...this.roster.map(e=>({id:e.id,team:1,position:xyz(e.position),health:this.mission&&e.marked?e.health:ROLES[e.role].health,armour:0}))],weapons:[...this.armoury.profiles.map(p=>p.weapon),SENTINEL],solids:this.solids});
   this.feel=new WeaponFeel({...this.armoury,seed:level.acceptedSeed});
-  const target=level.enemies[0].position;this.feel.setAim(Math.atan2(level.spawn[0]-target[0],level.spawn[1]-target[1]),0);
+  const target=this.mission?level.facing:level.enemies[0].position;this.feel.setAim(Math.atan2(level.spawn[0]-target[0],level.spawn[1]-target[1]),0);
   this.phase="running";this.collected=new Set();this.events=[];this.commands=[];this.feedback=[];this.lastHit=null;this.lastKill=null;this.lastDryTick=-DRY_FIRE_TICKS;
  }
- snapshot(){const s=this.combat.snapshot();return {phase:this.phase,tick:s.tick,...(this.level.format===COMPLEX_FORMAT?{doors:this.gates.map(g=>({id:g.id,open:this.opened.has(g.id)}))}:{}),player:s.actors.find(a=>a.id==="player"),enemies:s.actors.filter(a=>a.team===1).map(a=>({...a,role:this.brains.get(a.id).role,mode:a.health>0?this.brains.get(a.id).mode:"disabled",alert:a.health>0&&this.brains.get(a.id).mode==="engage"&&s.tick<this.brains.get(a.id).readyAt&&this.brains.get(a.id).readyAt-s.tick<=12})),drops:structuredClone(this.drops),timer:s.weapons.find(w=>w.actor==="player").timers.find(t=>t.id===this.feel.profile().id),inventory:s.weapons.find(w=>w.actor==="player").timers.filter(t=>t.id!=="sentinel"),weapon:this.feel.profile().id,weaponLabel:this.feel.profile().label,reloadDuration:this.feel.profile().weapon.reload,feedback:structuredClone(this.feedback),lastHit:structuredClone(this.lastHit),lastKill:this.lastKill,aim:this.feel.aim(),presentation:this.feel.presentation(),collected:[...this.collected],events:structuredClone(this.events)};}
+ snapshot(){const s=this.combat.snapshot();return {phase:this.phase,tick:s.tick,...(this.mission?{mission:this.mission.snapshot()}:{}),...(this.level.format===COMPLEX_FORMAT?{doors:this.gates.map(g=>({id:g.id,open:this.opened.has(g.id)}))}:{}),player:s.actors.find(a=>a.id==="player"),enemies:s.actors.filter(a=>a.team===1).map(a=>({...a,role:this.brains.get(a.id).role,mode:a.health>0?this.brains.get(a.id).mode:"disabled",alert:a.health>0&&this.brains.get(a.id).mode==="engage"&&s.tick<this.brains.get(a.id).readyAt&&this.brains.get(a.id).readyAt-s.tick<=12})),drops:structuredClone(this.drops),timer:s.weapons.find(w=>w.actor==="player").timers.find(t=>t.id===this.feel.profile().id),inventory:s.weapons.find(w=>w.actor==="player").timers.filter(t=>t.id!=="sentinel"),weapon:this.feel.profile().id,weaponLabel:this.feel.profile().label,reloadDuration:this.feel.profile().weapon.reload,feedback:structuredClone(this.feedback),lastHit:structuredClone(this.lastHit),lastKill:this.lastKill,aim:this.feel.aim(),presentation:this.feel.presentation(),collected:[...this.collected],events:structuredClone(this.events)};}
  step(raw){
   const admitted=admitCommand(raw);if(this.phase!=="running")return this.snapshot();
   this.commands.push(admitted);this.events=[];
@@ -55,7 +67,7 @@ export class Session{
   const pos=advance("player",move.map(v=>v*3.8*STEP)),enemyCommands=[];
   for(const e of actors.filter(a=>a.team===1)){
    const brain=this.brains.get(e.id),at=positions.get(e.id);
-   const heard=this.lastPlayerShot!==null&&this.lastPlayerShot.tick===s.tick&&distance(at,this.lastPlayerShot.position)<=HEARING_RANGE?this.lastPlayerShot.position:null;
+   const heard=this.mission?.alarmAt(s.tick,at)??(this.lastPlayerShot!==null&&this.lastPlayerShot.tick===s.tick&&distance(at,this.lastPlayerShot.position)<=HEARING_RANGE?this.lastPlayerShot.position:null);
    const plan=planHostile(brain,{floor:this.world.floor,solids:this.solids,at,player:pos,tick:s.tick,heard,hurt:this.recentDamage.has(e.id)?this.lastPlayerShot?.position??null:null});
    const next=advance(e.id,plan.delta);
    const timer=s.weapons.find(w=>w.actor===e.id).timers.find(t=>t.id==="sentinel");
@@ -95,15 +107,18 @@ export class Session{
     const amount=supply.kind==="health"?this.combat.pickup("player","health",20):this.combat.pickup("player","ammo",supply.id.startsWith("drop:")?12:48,this.feel.profile().id);
     if(amount>0){this.collected.add(supply.id);this.events.push({type:"supply",actor:"player",kind:supply.kind,amount});}
    }
-   if(c.interact&&distance(pos,this.level.exit)<1.1&&enemies.every(e=>e.health===0))this.phase="extracted";
-   else if(current.tick>=MAX_TICKS)this.phase="timeout";
+   this.mission?.step({pos,interact:c.interact,enemies,tick:current.tick,events:this.events});
+   const unlocked=this.mission?this.mission.ready:enemies.every(e=>e.health===0);
+   if(this.mission?.deadline && current.tick>=this.mission.deadline)this.phase="timeout";
+   else if(c.interact&&distance(pos,this.level.exit)<EXIT_RANGE&&unlocked)this.phase="extracted";
+   else if(current.tick>=MAX_TICKS&&!this.mission?.deadline)this.phase="timeout";
   }
   return this.snapshot();
  }
- replay(){return {format:this.level.format===COMPLEX_FORMAT?"blacksector.commands.v4":"blacksector.commands.v3",armoury:structuredClone(this.armoury),level:structuredClone(this.level),commands:this.commands.map(c=>({...c}))};}
+ replay(){return {format:replayFormat(this.level),armoury:structuredClone(this.armoury),level:structuredClone(this.level),commands:this.commands.map(c=>({...c}))};}
 }
 export function verifyReplay(record){
- if(!record?.level||record.format!==(record.level.format===COMPLEX_FORMAT?"blacksector.commands.v4":"blacksector.commands.v3")||!record.armoury||!Array.isArray(record.commands)||record.commands.length>MAX_TICKS)throw Error("invalid replay");
+ if(!record?.level||record.format!==replayFormat(record.level)||!record.armoury||!Array.isArray(record.commands)||record.commands.length>MAX_TICKS+(record.level.format===SHIFT_FORMAT?ESCAPE_TICKS:0))throw Error("invalid replay");
  const run=new Session(record.level,record.armoury);
  for(const command of record.commands){if(run.phase!=="running")throw Error("commands after terminal state");run.step(command);}
  return run.snapshot();

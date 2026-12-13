@@ -4,10 +4,14 @@ import {admitScene} from "../../vendor/fpsjs/modules/hybrid/scene.js";
 import {compileScene} from "../../vendor/fpsjs/modules/hybrid/world.js";
 import {sceneDescriptor} from "./level.js";
 import {complexScene,COMPLEX_FORMAT} from "./complex.js";
+import {shiftScene,SHIFT_FORMAT} from "./shift.js";
 export function compileLevel(level) {
-  const scene=admitScene(level.format===COMPLEX_FORMAT?complexScene(level):sceneDescriptor(level));
+  const descriptor=level.format===SHIFT_FORMAT ? shiftScene :
+    level.format===COMPLEX_FORMAT ? complexScene : sceneDescriptor;
+  const scene=admitScene(descriptor(level));
   const world=compileScene(scene);
   const landmarks=[...level.rooms.map(r=>({id:r.id,position:[r.cx+.5,r.cz+.5]})),...level.enemies,...level.supplies,{id:"exit",position:level.exit}];
+  if(level.format===SHIFT_FORMAT) landmarks.push(...level.nodes,{id:"airlock",position:level.facing});
   if(!world.floor.clear(scene.spawn,scene.spawn))throw Error("FPSJS rejected spawn clearance");
   for(const {id,position} of landmarks){
     const route=world.floor.route(scene.spawn,position);
