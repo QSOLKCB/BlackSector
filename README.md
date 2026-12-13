@@ -4,7 +4,7 @@
 
 Steal a key, restart the coolant pumps, defend a live uplink, hunt three guardians and overload the Black Core. Once the Warden falls and both relays are down, you have **90 seconds to escape**.
 
-One seed generates **45 rooms and 43 machines across five decks**. The menu previews your route through Intake, Cold Storage, Smelter, Relay Vault and Black Core. Each deck has its own layout, lighting, overhead machinery, signs and objective. Leave patrols behind or fight for extra supplies.
+One seed generates **45 rooms and 43 initial machines across five decks**. The menu previews your route through Intake, Cold Storage, Smelter, Relay Vault and Black Core. Each deck has its own layout, lighting, overhead machinery, signs and objective. Stealing the Intake key alerts surviving patrols and can reboot two disabled machines along your route back to the lift. You can still run past them.
 
 ## Play locally
 
@@ -22,7 +22,9 @@ Open [localhost](http://127.0.0.1:8000/) in a desktop WebGL2 browser. Choose **B
 | 1–4 or wheel / R | Switch / reload |
 | E / M / Esc | Interact or extract / toggle map / pause |
 
-**Single sector** retains the six-room elimination game. **Training room** provides a one-machine warm-up. Settings include exposure, bloom, sensitivity, inversion and frame statistics. Weapon tuning applies to new runs.
+**Single sector** retains the six-room elimination game. **Training room** provides a one-machine warm-up. Settings include sound level, exposure, bloom, sensitivity, inversion and frame statistics. Each firing sound has three original stereo variations synthesised locally. Weapon tuning applies to new runs.
+
+**Revenant** is an optional local enemy appearance. Open **Revenant · local model → Choose GLB**, select `revenant-candidate.pending.glb` and start **Training room** for a quick preview. The fitted suit also appears on reactivated machines in Intake and on the Warden. Model by [UXC SANI via Pixabay](https://pixabay.com/3d-models/model-cgi-vfx-3d-render-blender-2678/). The model stays in your tab. See [the exact candidate and usage notes](docs/DEEP-SHIFT.md#revenant).
 
 [Player guide and technical checks](docs/DEEP-SHIFT.md) · [FOUNDRY projector audit](docs/DEEP-SHIFT-PROJECTORS.md)
 
@@ -30,7 +32,7 @@ Open [localhost](http://127.0.0.1:8000/) in a desktop WebGL2 browser. Choose **B
 
 ## Asset Foundry (standalone tooling)
 
-Open [Asset Foundry](foundry/) after starting the same local HTTP server. Choose a local static GLB or the original fixture, inspect budgets, rotate the model, and export a SHA-256 report. No third-party model is shipped and no gameplay code consumes Foundry output. See [BS-007A](docs/missions/BS-007A.md) for offline Blender optimisation and qualification.
+Open [Asset Foundry](foundry/) after starting the same local HTTP server. Choose a local static GLB or the original fixture, inspect budgets, rotate the model, and export a SHA-256 report. No third-party model is shipped. The game’s optional local preview accepts only the exact reduced Revenant candidate. See [BS-007A](docs/missions/BS-007A.md) for offline Blender optimisation and qualification.
 
 ## Development documents
 
@@ -51,7 +53,7 @@ Open [Asset Foundry](foundry/) after starting the same local HTTP server. Choose
 
 ## Technology
 
-[Seclusion](https://github.com/QSOLKCB/Seclusion) is an asset and design donor; [FPSJS](https://github.com/QSOLKCB/FPSJS) supplies scene and spatial contracts; [VANILLAJS](https://github.com/QSOLKCB/VANILLAJS) supplies selected simulation, input, audio and combat modules; [Three.js](https://github.com/mrdoob/three.js) is the rendering layer.
+[Seclusion](https://github.com/QSOLKCB/Seclusion) is an asset and design donor; [FPSJS](https://github.com/QSOLKCB/FPSJS) supplies scene and spatial contracts; [VANILLAJS](https://github.com/QSOLKCB/VANILLAJS) supplies selected simulation, input, navigation and combat modules; [Three.js](https://github.com/mrdoob/three.js) is the rendering layer.
 
 Native HTML, CSS and JavaScript; Bun for JavaScript tooling; Python standard library and uv for local utilities. The target is pinned, locally served runtime dependencies. Three.js r180 and the FPSJS-pinned VANILLAJS v3.5.0 combat closure are vendored. The Seclusion service carbine recipe is adapted with attribution. See the donor inventory before importing anything.
 

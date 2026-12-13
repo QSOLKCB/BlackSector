@@ -16,6 +16,11 @@ export function shiftHud(s,exit){
   if(m.ready){
     objective=m.deadline?"Escape  /  "+clock(m.deadline-s.tick):"Reach the lift";
     if(lift)prompt=m.deadline?"E   Extract":"E   Take lift";
+    else if(m.returning && s.tick-m.alarmTick<210){
+      const n=m.returning.length;
+      prompt=n===0?"Key taken  /  Patrols alerted":
+        "Key taken  /  "+n+(n===1?" machine reactivated":" machines reactivated");
+    }
   }else if(m.linking){
     objective="Uplink  /  "+Math.floor(m.progress*100)+"%";
     prompt=distance(m.nodes[0].position)>HOLD_RANGE?"Return to the ring":"Hold the ring";

@@ -10,11 +10,14 @@ import {Automap} from "./render/automap.js";
 import {Session,MAX_TICKS} from "./game/session.js";
 import {DEFAULT_ARMOURY,tuneArmoury,serializeArmoury} from "./game/armoury.js";
 import {Controls} from "./game/input.js";
+import {createShotSound} from "./audio/shot-sound.js";
+import {loadRevenant} from "./render/revenant.js";
 import {View} from "./render/view.js";
 import {frameSummary} from "./render/visual-profile.js";
 const $=id=>document.getElementById(id),canvas=$("view"),controls=new Controls();
 let run=null,view=null,previous=0,accumulator=0,paused=true,audio=null;
 let recipe=DEFAULT_ARMOURY, completed=[];
+let shots=null, revenant=null, modelVersion=0;
 const finalDeck=DECKS.length-1;
 const seedInput=()=>{
  const value=$("seed").value;
@@ -49,15 +52,45 @@ function drawMetrics(elapsed){
  const m=view.metrics,s=frameSummary(frameSamples);
  el.textContent=m.profile.toUpperCase()+" · "+m.width+"×"+m.height+" · "+m.calls+" draws · "+m.triangles+" tris · "+(m.industrial?m.roomFamilies+" room themes · ":"")+(m.activeBloom?"HDR bloom":m.hdrStatus==="fallback"?"HDR fallback: "+m.hdrReason:m.hdrStatus==="unsupported"?"HDR unavailable":"no bloom")+(s?" · frame ms p50/p95/p99 "+[s.p50,s.p95,s.p99].map(n=>n.toFixed(1)).join("/"):" · paused / no samples");
 }
-function beep(freq,duration,volume=.035,type="triangle"){
- if(!audio||audio.state!=="running")return;
- const oscillator=audio.createOscillator(),gain=audio.createGain(),t=audio.currentTime;
+const volume=()=>Number($("soundLevel").value)/100;
+$("soundLevel").oninput=()=>shots?.setVolume(volume());
+function beep(freq,duration,level=.035,type="triangle",delay=0){
+ if(!audio||audio.state!=="running"||!volume())return;
+ const oscillator=audio.createOscillator(),gain=audio.createGain(),t=audio.currentTime+delay;
  oscillator.type=type;oscillator.frequency.setValueAtTime(freq,t);oscillator.frequency.exponentialRampToValueAtTime(Math.max(35,freq/3),t+duration);
- gain.gain.setValueAtTime(volume,t);gain.gain.exponentialRampToValueAtTime(.0001,t+duration);
+ gain.gain.setValueAtTime(level*volume(),t);gain.gain.exponentialRampToValueAtTime(.0001,t+duration);
  oscillator.connect(gain).connect(audio.destination);oscillator.start(t);oscillator.stop(t+duration);oscillator.onended=()=>{oscillator.disconnect();gain.disconnect();};
 }
-function audioStart(){try{audio??=new AudioContext();audio.resume().catch(()=>{});}catch{}}
+function audioStart(){
+ try{
+  audio??=new AudioContext();
+  audio.resume().catch(()=>{});
+  shots??=createShotSound(audio);
+  shots.setVolume(volume());
+ }catch{/* A browser without audio must still be playable. */}
+}
+function playEvents(events){
+ if(!audio)return;
+ const key=events.some(e=>e.type==="key-alarm");
+ for(const e of events){
+  switch(e.type){
+   case "shot":shots?.play(e);break;
+   case "damage":if(e.source==="player")beep(850,.045,.018);break;
+   case "elimination":if(e.source==="player")beep(1150,.11,.026);break;
+   case "dry-fire":beep(90,.045,.025,"square");break;
+   case "supply":case "reload-complete":beep(440,.13);break;
+   case "uplink-start":case "node-active":case "guardian-down":if(!key)beep(990,.25);break;
+   case "gate-open":beep(310,.18,.035,"triangle");break;
+   case "lift-ready":if(!key){beep(990,.15);beep(1320,.22,.03,"triangle",.09);}break;
+   case "key-alarm":
+    beep(600,.24,.068,"sawtooth");
+    beep(460,.32,.060,"sawtooth",.27);
+    break;
+  }
+ }
+}
 function pause(message){
+ shots?.stop();
  paused=true;controls.lock(false);accumulator=0;resetMetrics();
  const shift=run?.mission, cleared=run?.phase==="extracted";
  const last=cleared&&shift?.deck===finalDeck;
@@ -96,6 +129,36 @@ complexOption.disabled=!COMPLEX_ENABLED;
 $("layout").value=COMPLEX_ENABLED?"complex":"legacy";
 if(!COMPLEX_ENABLED)complexOption.textContent="Complex (12 rooms) — qualification pending";
 let automap=null,mapVisible=true,repaint=false;
+
+// The private preview belongs to this tab, independently of run/retry.
+// The input is cleared immediately so the same file can be selected again.
+function selectModel(asset){
+ view?.setRevenant(asset);
+ revenant?.dispose();
+ revenant=asset;
+ $("removeModel").hidden=!asset;
+ $("modelStatus").textContent=asset?"Revenant active · local preview only":"Select revenant-candidate.pending.glb";
+ repaint=true;
+}
+$("pickModel").onclick=()=>$("revenantFile").click();
+$("removeModel").onclick=()=>{modelVersion++;selectModel(null);};
+$("revenantFile").onchange=async event=>{
+ const file=event.target.files[0];
+ event.target.value="";
+ if(!file||$("pickModel").disabled)return;
+ const current=++modelVersion;
+ $("pickModel").disabled=true;
+ $("modelStatus").textContent="Checking candidate…";
+ let asset;
+ try{
+  asset=await loadRevenant(file);
+  if(current!==modelVersion){asset.dispose();return;}
+  selectModel(asset);
+ }catch(error){
+  asset?.dispose();
+  if(current===modelVersion)$("modelStatus").textContent=error.message+(revenant?" Previous model still active.":"");
+ }finally{$("pickModel").disabled=false;}
+};
 window.addEventListener("resize",()=>{repaint=true;});
 $("options").addEventListener("input",()=>{repaint=true;});
 function toggleMap(){mapVisible=!mapVisible;$("automap").hidden=!mapVisible;}
@@ -124,9 +187,13 @@ function start(mode){
   const next=new Session(result.level,continuing?run.armoury:recipe);
   replacing=true;view?.dispose();view=null;run=null;
   view=new View(canvas,next,$("quality").value);run=next;completed=history;
+  if(revenant){
+   try{view.setRevenant(revenant);}
+   catch(error){selectModel(null);$("modelStatus").textContent=error.message;}
+  }
   automap=new Automap($("automap"),next.level);$("automap").hidden=!mapVisible;
   resetMetrics();controls.reset(0);$("hud").hidden=false;
-  $("tuning").open=$("options").open=false;
+  $("revenant").open=$("tuning").open=$("options").open=false;
   $("deck").textContent=run.mission?"0"+(run.level.deck+1)+" / "+DECKS[run.level.deck].name:"BlackSector";
   const initial=run.snapshot();
   view.render(initial,settings());drawHud(initial);
@@ -167,6 +234,7 @@ function drawHud(s){
  const left=alive.length,alert=alive.filter(e=>["engage","pursue","investigate"].includes(e.mode)).length;
  $("hpBar").style.width=Math.max(0,s.player.health)+"%";
  $("prompt").hidden=true;
+ $("prompt").classList.toggle("alarm",!!s.mission?.returning&&s.tick-s.mission.alarmTick<210);
  $("objective").classList.toggle("urgent",!!s.mission?.deadline);
  let status;
  if(s.mission){
@@ -205,7 +273,7 @@ function frame(now){
    accumulator+=dt;let count=0;
    while(accumulator>=1/60&&count++<6&&run.phase==="running"){
     accumulator-=1/60;const s=run.step(controls.take());
-    for(const e of s.events){if(e.type==="shot"){const sound={service:[130,.075,.045,"sawtooth"],pulse:[340,.05,.035,"square"],heavy:[65,.19,.075,"sawtooth"],signal:[520,.11,.05,"triangle"],sentinel:[230,.075,.035,"sawtooth"]}[e.weapon];if(sound)beep(...sound);}if(e.type==="damage"&&e.source==="player")beep(850,.055);if(e.type==="elimination"&&e.source==="player")beep(1150,.16);if(e.type==="dry-fire")beep(90,.045,.025,"square");if(e.type==="supply"||e.type==="reload-complete")beep(440,.13);if(e.type==="uplink-start"||e.type==="node-active"||e.type==="guardian-down")beep(990,.25,.055,"sine");if(e.type==="lift-ready"){beep(660,.45,.055,"sine");beep(1320,.7,.03,"sine");}if(e.type==="gate-open")beep(180,.18,.035,"triangle");}
+    playEvents(s.events);
    }
    if(run.phase!=="running"){
     const clear=run.mission?(run.level.deck===finalDeck?"SHIFT COMPLETE":"Deck cleared. Lift ready."):"SECTOR CLEARED — extraction complete.";
@@ -217,4 +285,9 @@ function frame(now){
  }catch(e){renderFailure(e);}finally{requestAnimationFrame(frame);}
 }
 requestAnimationFrame(frame);
-window.addEventListener("pagehide",()=>{view?.dispose();audio?.close().catch(()=>{});});
+window.addEventListener("pagehide",event=>{
+ if(event.persisted)return;
+ modelVersion++;
+ view?.dispose();revenant?.dispose();
+ shots?.dispose();audio?.close().catch(()=>{});
+});

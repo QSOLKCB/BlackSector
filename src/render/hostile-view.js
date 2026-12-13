@@ -51,7 +51,8 @@ export function createHostileRig(role,geometries,make){
  }
  const bars=[];for(let i=0;i<4;i++)bars.push(ell(group,[-.12+i*.08,1.21,.195],[.026,.018,.013],visor));
  const sensor=ell(group,[0,1.31,.17],[.047,.026,.018],visor);
- return {group,armour,visor,sensor,legs,arms,bars,previous:null,moved:0};
+ const pivot=new T.Group();pivot.add(group);
+ return {group:pivot,chassis:group,armour,visor,sensor,legs,arms,bars,previous:null,moved:0};
 }
 export function hostileGeometries(owned){
  const sphere=new T.SphereGeometry(1,16,10),cylinder=new T.CylinderGeometry(1,1,1,12);
@@ -59,7 +60,7 @@ export function hostileGeometries(owned){
  return {sphere,cylinder};
 }
 export function updateHostileRig(m,e,s){
- m.group.visible=e.health>0;if(!m.group.visible)return;
+ m.group.visible=e.health>0;if(!m.group.visible){m.previous=null;m.moved=0;return;}
  m.group.position.set(...e.position);
  m.group.rotation.y=Math.atan2(s.player.position[0]-e.position[0],s.player.position[2]-e.position[2]);
  const distance=m.previous?Math.hypot(e.position[0]-m.previous[0],e.position[2]-m.previous[2]):0;
@@ -68,6 +69,10 @@ export function updateHostileRig(m,e,s){
  m.legs.forEach((leg,i)=>leg.rotation.x=moving?Math.sin(m.moved+i*Math.PI)*.15:0);
  m.arms.forEach((arm,i)=>arm.rotation.x=e.mode==="engage"?-.38:moving?Math.sin(m.moved+i*Math.PI)*-.12:0);
  const hit=s.lastHit?.target===e.id&&s.tick-s.lastHit.tick<=9;
+ if(m.suit){
+  m.suit.update(m.moved*.75,moving,hit,e.alert);
+  return;
+ }
  m.armour.emissive.set(hit?"#ff6030":"#000000");m.armour.emissiveIntensity=hit?1.6:0;
  m.visor.emissiveIntensity=hit?4:e.mode==="engage"?2.7:1.3;
  m.sensor.scale.set(.047,e.alert?.037:.026,.018);

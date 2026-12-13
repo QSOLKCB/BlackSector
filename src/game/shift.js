@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: Apache-2.0
 // The simulation owns objectives and alarms. A deck is one replayable Session.
 export const DECKS = Object.freeze([
-  {name:"Intake", task:"Recover the access key", action:"Take access key", brief:"Take the gold access key and reach the lift. You can slip past patrols."},
+  {name:"Intake", task:"Recover the access key", action:"Take access key", brief:"Steal the gold key and reach the lift. The alarm can reboot two disabled machines."},
   {name:"Cold Storage", task:"Restart coolant pumps", action:"Start coolant pump", brief:"Restart both pumps in either order. Each start draws machines to the noise."},
   {name:"Smelter", task:"Secure the uplink", action:"Start uplink", brief:"Start the uplink and stay inside its ring for 8 seconds. Stepping out pauses the transfer."},
   {name:"Relay Vault", task:"Hunt marked guardians", brief:"Track down three marked guardians. The other machines are optional."},
@@ -37,9 +37,15 @@ export class ShiftMission {
   snapshot(){
     return {
       deck:this.deck,ready:this.ready,deadline:this.deadline,
+      ...(this.returning?{alarmTick:this.alarm.tick,returning:[...this.returning]}:{}),
       nodes:structuredClone(this.nodes),targets:[...this.targets],
       linking:this.linking,progress:this.transfer/LINK_TICKS
     };
+  }
+  keyAlarm(tick,returning,events){
+    this.returning=returning;
+    this.alarm={tick,position:[...this.nodes[0].position],radius:96};
+    events.push({type:"key-alarm",count:returning.length,tick});
   }
   // Each transmission lasts one tick. AI uses its normal sight, hearing and route
   // planning after that tick. Nobody knows the player's future position.

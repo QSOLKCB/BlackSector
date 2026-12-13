@@ -411,6 +411,10 @@ export function installShift(view,level,make){
    const p=sources[i];
    light.position.set(p.x,p.y,p.z);light.color.set(p.color);light.distance=p.radius;
    if(snapshot.mission.deadline)light.color.lerp(alarm,.5+.3*Math.sin(snapshot.tick*.08));
+   if(snapshot.mission.returning){
+    const age=snapshot.tick-snapshot.mission.alarmTick;
+    if(age<210)light.color.lerp(alarm,(1-age/210)*(.47+.21*Math.sin(age*.095)));
+   }
    light.intensity=p.power*T.MathUtils.smoothstep(cutoff-p.distance,0,2.5);
   }
  },dispose(){contacts.dispose();for(const mesh of parts.instances)mesh.dispose();}};

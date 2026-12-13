@@ -47,6 +47,7 @@ export function guideShift(run, s) {
 export function observeShift(renderEvery=1) {
   const step = Session.prototype.step, render = View.prototype.render;
   let run, state, pixels, initialAim, keyFrame = false;
+  const suits=new Set(), returns=[];
   const frames = {renderEvery,requested:0,drawn:0};
   const counts = {moved:0,shots:0,hits:0,kills:0,interactions:0};
   const inputs = {KeyW:0, KeyE:0, Digit4:0, KeyM:0, look:0, fire:0};
@@ -70,6 +71,7 @@ export function observeShift(renderEvery=1) {
     }
     for (const e of next.events) {
       if (e.type==="node-active" || e.type==="lift-ready" || e.type==="guardian-down") keyFrame = true;
+      if (e.type==="key-alarm") returns.push({tick:e.tick,count:e.count});
       if (e.source!=="player") continue;
       if (e.type==="shot") counts.shots++;
       if (e.type==="damage") counts.hits++;
@@ -88,6 +90,9 @@ export function observeShift(renderEvery=1) {
     keyFrame = false;
     frames.drawn++;
     const result = render.call(this,s,settings);
+    for(const [id,rig] of this.enemies){
+      if(rig.suit?.mesh.isSkinnedMesh && !rig.chassis.visible)suits.add(id);
+    }
     if (!pixels && s.mission && s.tick>0) {
       const gl = this.renderer.getContext(), color = new Uint8Array(4), colors = new Set();
       for (let y=1;y<8;y++) for (let x=1;x<8;x++) {
@@ -115,7 +120,7 @@ export function observeShift(renderEvery=1) {
       Session.prototype.step = step;
       View.prototype.render = render;
       for (const type of types) document.removeEventListener(type,record,true);
-      return {...read(),replayEqual:JSON.stringify(verifyReplay(run.replay()))===JSON.stringify(state)};
+      return {...read(),suits:[...suits],returns,replayEqual:JSON.stringify(verifyReplay(run.replay()))===JSON.stringify(state)};
     }
   };
 }

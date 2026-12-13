@@ -2,6 +2,7 @@
 import {compileLevel} from "../generation/world.js";
 import {SHIFT_FORMAT} from "../generation/shift.js";
 import {ShiftMission,shiftRoster,EXIT_RANGE,ESCAPE_TICKS} from "./shift.js";
+import {returnPatrol} from "./reinforcements.js";
 import {COMPLEX_FORMAT} from "../generation/complex.js";
 import {collisionForGates,nearbyGates} from "./gates.js";
 import {Combat3D} from "./engine/combat3d.js";
@@ -12,8 +13,10 @@ export const MAX_TICKS=36000;
 const STEP=1/60, DRY_FIRE_TICKS=12;
 const xyz=(p,y=0)=>[p[0],y,p[1]],xz=p=>[p[0],p[2]],distance=(a,b)=>Math.hypot(a[0]-b[0],a[1]-b[1]);
 export const idle=()=>({x:0,z:0,yaw:0,pitch:0,held:false,trigger:false,reload:false,interact:false,ads:false,cancel:false,select:-1});
+const SHIFT_REPLAY="blacksector.commands.v5",INTAKE_REPLAY="blacksector.commands.v6";
+const PRE_ALARM=Symbol("original Intake replay");
 function replayFormat(level){
- if(level.format===SHIFT_FORMAT)return "blacksector.commands.v5";
+ if(level.format===SHIFT_FORMAT)return level.deck===0?INTAKE_REPLAY:SHIFT_REPLAY;
  return level.format===COMPLEX_FORMAT?"blacksector.commands.v4":"blacksector.commands.v3";
 }
 function admitCommand(c){
@@ -26,9 +29,11 @@ function admitCommand(c){
 }
 function direction(a,b){const d=b.map((v,i)=>v-a[i]),n=Math.hypot(...d);return n>0?d.map(v=>v/n):[0,0,-1];}
 export class Session{
- constructor(level,recipe){
+ #intake;
+ constructor(level,recipe,replayMode){
   this.armoury=admitArmoury(recipe);
   this.world=compileLevel(level);this.level=structuredClone(level);
+  this.#intake=replayFormat(this.level)===INTAKE_REPLAY&&replayMode!==PRE_ALARM;
   this.staticWorld=this.world;this.gates=this.level.format===COMPLEX_FORMAT?this.level.doors:[];this.opened=new Set();
   this.roster=hostileRoster(level);
   if(this.level.format===SHIFT_FORMAT){
@@ -97,7 +102,8 @@ export class Session{
    if(e.type==="elimination"&&e.source==="player")this.lastKill=current.tick;
    if(e.type==="death"&&this.brains.has(e.target)&&this.level.kind!=="fixture"){
     const actor=enemies.find(a=>a.id===e.target),role=ROLES[this.brains.get(e.target).role];
-    this.drops.push({id:dropId(e.target),position:xz(actor.position),kind:role.drop});
+    // A machine carries one supply, even if the key later reboots it.
+    if(actor.deaths===1)this.drops.push({id:dropId(e.target),position:xz(actor.position),kind:role.drop});
    }
   }
   this.feedback=this.feedback.slice(-24);
@@ -108,6 +114,20 @@ export class Session{
     if(amount>0){this.collected.add(supply.id);this.events.push({type:"supply",actor:"player",kind:supply.kind,amount});}
    }
    this.mission?.step({pos,interact:c.interact,enemies,tick:current.tick,events:this.events});
+   if(this.#intake&&this.events.some(e=>e.type==="node-active")){
+    const patrol=returnPatrol(this.level,this.world,pos,enemies,this.drops);
+    for(const {id,position} of patrol){
+     this.events.push(this.combat.respawn(id,xyz(position)));
+     const brain=createBrain({role:this.brains.get(id).role,position});
+     // The one-tick alarm supplies a last-known location. Give the player
+     // one second of warning even if a rebooted machine finds sight early.
+     brain.mode="investigate";
+     brain.readyAt=current.tick+60;
+     this.brains.set(id,brain);
+     this.recentDamage.delete(id);
+    }
+    this.mission.keyAlarm(current.tick,patrol.map(e=>e.id),this.events);
+   }
    const unlocked=this.mission?this.mission.ready:enemies.every(e=>e.health===0);
    if(this.mission?.deadline && current.tick>=this.mission.deadline)this.phase="timeout";
    else if(c.interact&&distance(pos,this.level.exit)<EXIT_RANGE&&unlocked)this.phase="extracted";
@@ -118,8 +138,10 @@ export class Session{
  replay(){return {format:replayFormat(this.level),armoury:structuredClone(this.armoury),level:structuredClone(this.level),commands:this.commands.map(c=>({...c}))};}
 }
 export function verifyReplay(record){
- if(!record?.level||record.format!==replayFormat(record.level)||!record.armoury||!Array.isArray(record.commands)||record.commands.length>MAX_TICKS+(record.level.format===SHIFT_FORMAT?ESCAPE_TICKS:0))throw Error("invalid replay");
- const run=new Session(record.level,record.armoury);
+ const format=record?.level&&replayFormat(record.level);
+ const oldIntake=format===INTAKE_REPLAY&&record.format===SHIFT_REPLAY;
+ if(!format||(!oldIntake&&record.format!==format)||!record.armoury||!Array.isArray(record.commands)||record.commands.length>MAX_TICKS+(record.level.format===SHIFT_FORMAT?ESCAPE_TICKS:0))throw Error("invalid replay");
+ const run=new Session(record.level,record.armoury,oldIntake?PRE_ALARM:undefined);
  for(const command of record.commands){if(run.phase!=="running")throw Error("commands after terminal state");run.step(command);}
  return run.snapshot();
 }
