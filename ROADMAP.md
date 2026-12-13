@@ -1,36 +1,47 @@
-# BlackSector — development roadmap
+# BlackSector roadmap
 
-**Status:** planning. Versions are proposed release candidates, not published releases. Merged PRs are recorded for history; later milestones are proposed.
+## v1.0.0 — Deep Shift
 
-| Milestone | Target | Deliverable |
+**Deep Shift defines the scope of BlackSector's first major release.** Its five-deck campaign begins with the Intake key and ends with a 90-second evacuation from Black Core. A seed generates 45 rooms and 43 initial machines. Up to two machines return after the key alarm. Players can retry the current deck or replay the same facility by reusing its seed.
+
+The [player guide](docs/DEEP-SHIFT.md) covers the campaign, the six-room Single sector mode and the Training room. The [animated Revenant](docs/REVENANT.md) loads with the game. Stereo effects cover all four player weapons and enemy fire.
+
+## Development history
+
+The original 0.x numbers were planning targets. The table records the work merged into the v1.0.0 codebase and identifies which features players can use.
+
+| Milestone | Contribution | Pull requests |
 | --- | --- | --- |
-| BS-000 — Foundation | documentation | Banner, design contract, donor inventory and missions (PR #1) |
-| BS-001 — First Sector | v0.1.0 | Playable room and seeded facilities (PRs #2–3) |
-| BS-002 — The Armoury | v0.2.0 | Four native viewmodels, weapon feel and tuning (PR #4) |
-| BS-003 — Hostile Machines | v0.3.0 | Three roles, encounters and supplies (PR #5) |
-| BS-004 — Visual Overdrive | v0.4.0 | Procedural PBR, HDR, shadows and profiles (PR #6) |
-| BS-005 — The Industrial Complex | v0.5.0 | Distinct floors, ceilings, room architecture, environmental modules and weapon finishes (PR #7) |
-| BS-006 — Generation II | v0.6.0 | Larger complete facilities, branching routes, doors, architectural landmarks and automap |
-| BS-007 — Sonic Assault | v0.7.0 | Positional audio, footsteps, machinery ambience and original industrial music |
-| BS-007A — Asset Foundry | tooling | Local GLB inspection, optimisation, provenance and model preview; no gameplay change |
-| BS-008 — The Combat Experience | v0.8.0 | Further weapon detail, enemy destruction, animation and balancing |
-| BS-009 — Playability First | v0.9.0 | Performance, controller/touch alternatives, accessibility, offline packaging and native GPU qualification |
-| BS-010 — BlackSector | v1.0.0 | Owner-approved standalone procedural FPS |
+| BS-000 · Foundation | Project structure, design goals and donor inventory | [#1](https://github.com/QSOLKCB/BlackSector/pull/1) |
+| BS-001 · First Sector | Training room, seeded facilities and the first playable extraction loop | [#2](https://github.com/QSOLKCB/BlackSector/pull/2), [#3](https://github.com/QSOLKCB/BlackSector/pull/3) |
+| BS-002 · The Armoury | Four weapon models, hit feedback and tuning | [#4](https://github.com/QSOLKCB/BlackSector/pull/4) |
+| BS-003 · Hostile Machines | Enemy roles, active encounters and supplies | [#5](https://github.com/QSOLKCB/BlackSector/pull/5) |
+| BS-004 · Visual Overdrive | Procedural materials, HDR bloom, shadows and graphics profiles | [#6](https://github.com/QSOLKCB/BlackSector/pull/6) |
+| BS-005 · The Industrial Complex | Distinct floors, ceilings, room architecture and industrial machinery | [#7](https://github.com/QSOLKCB/BlackSector/pull/7) |
+| BS-006 · Generation II | Separate 12-room Complex prototype with security gates and an automap. Disabled in v1.0.0. | [#8](https://github.com/QSOLKCB/BlackSector/pull/8) |
+| BS-007A · Asset Foundry | Standalone local GLB inspection, preview and offline optimisation | [#9](https://github.com/QSOLKCB/BlackSector/pull/9) |
+| Deep Shift | Five decks, objective routing, return patrol, stereo sounds and timed evacuation | [#10](https://github.com/QSOLKCB/BlackSector/pull/10) |
+| Revenant | Built-in animated suit for Training, the returning patrol and the Warden | [#11](https://github.com/QSOLKCB/BlackSector/pull/11) |
 
-The owner approved bringing environment design ahead of audio following the BS-004 Ultra-mode playthrough. The former BS-005 Sonic Assault is deferred to BS-007; former Sector Variations expands into BS-006. Earlier merges are not automatically qualified releases. BS-005 builds a visual vocabulary on the existing topology; BS-006 must qualify the 64×64 FPSJS navigation, 256-solid and 16-actor combat constraints or use bounded connected sectors before expanding geometry.
+## Release checks
 
-## Deep Shift playtest
+Before tagging v1.0.0, verify the exact commit and package using the [verification instructions](docs/DEEP-SHIFT.md#verification) and [owner playthrough procedure](docs/DEEP-SHIFT.md#owner-playtest).
 
-The owner requested a longer playable run with more varied levels. [Deep Shift](docs/DEEP-SHIFT.md) is an opt-in experiment using independently compiled decks. The standalone Complex admission gate remains closed. This review neither qualifies a numbered milestone nor changes release sequencing.
+- Check seeded generation, movement, combat, extraction, death, restart and replay. Serve the static package locally with external network access denied.
+- Measure native GPU performance and assess control response, visibility, challenge and pacing. Software-rendered Chromium checks establish functional behaviour only.
+- Record the owner's [playability decision](docs/PLAYABILITY.md#owner-acceptance-record) against the exact commit and package SHA-256. A merge or metadata change requires explicit reconfirmation for the new identity. Gameplay changes require a fresh playthrough.
 
-## Sequencing
+Only the owner can approve a release. Before advancing to another gameplay milestone, preserve the existing playable modes, pass the relevant checks and confirm owner acceptance of the current baseline.
 
-PR 2 starts with a fixed, polished combat-room fixture, then uses the same scene and gameplay path for generated facilities. This is one small vertical slice, not a separate generator-only tech demo. See [BS-001](docs/missions/BS-001.md) and the [generator contract](docs/PROCEDURAL-GENERATION.md).
+## Future work
 
-BS-002 builds on that exact playable baseline. See [BS-002](docs/missions/BS-002.md). Do not import all four weapons before one feels good.
+These proposals retain their original mission IDs. Their order and release versions remain open.
 
-Each subsequent PR must preserve the prior playable loop, pass targeted technical gates and receive explicit owner playability acceptance for the exact current baseline commit and package SHA-256 before the next implementation milestone, and for the exact candidate before release (see docs/PLAYABILITY.md). Fix failures instead of masking them with new features. Later milestones may be reordered or removed by the owner. Owner explicitly requested standalone BS-007A ahead of Sonic Assault; this is a tooling-only candidate and does not enable Generation II, admit new gameplay assets, or satisfy the pending gameplay acceptance gate. No automatic tagging.
+| Mission | Remaining work |
+| --- | --- |
+| [BS-006 · Generation II](docs/BS-006-STATUS.md) | Review the standalone Complex separately before enabling it. Keep each sector within the 64 × 64 navigation grid, 256 solids and 16 actors. |
+| BS-007 · Sonic Assault | Positional audio, footsteps, machinery ambience and original industrial music |
+| BS-008 · The Combat Experience | Further weapon detail, enemy destruction, animation and balance |
+| BS-009 · Playability First | Controller and touch input, accessibility, performance across devices and offline packaging |
 
-## Release definition
-
-A player can launch, aim, shoot, reload, fight, collect supplies, extract, lose, and restart without editing data. Generated levels are connected and reasonably paced. Graphics and input meet owner expectations on native hardware; headless evidence is not a substitute. A static package works without external runtime requests.
+The original BS-010 goal was an owner-approved standalone procedural FPS. Deep Shift carries that goal into v1.0.0. The remaining proposals can be evaluated independently.
