@@ -32,9 +32,18 @@ def play_deck(page, deck, evidence, render_every):
     page.locator("#shift" if deck == 0 else "#next").click()
     require(page.locator("#resume").is_visible(), page.locator("#message").inner_text())
     page.locator("#resume").click()
-    page.wait_for_function("document.pointerLockElement===document.getElementById('view')", polling=20)
-    page.clock.fast_forward(100)
-    start = page.evaluate("observer.read()")
+    # Chromium may expose pointerLockElement before the app receives
+    # pointerlockchange. A hidden menu confirms that the frame loop resumed.
+    page.wait_for_function("""document.pointerLockElement===document.getElementById('view')
+                            && document.getElementById('menu').hidden""", polling=20)
+    for _ in range(6):
+        page.clock.fast_forward(100)
+        start = page.evaluate("observer.read()")
+        if start.get("tick"):
+            break
+    require(page.locator("#menu").is_hidden() and
+            page.evaluate("document.pointerLockElement===document.getElementById('view')"),
+            "failed to capture the mouse: " + page.locator("#message").inner_text())
     require(start.get("deck") == deck and start["seed"] == 2096, f"incorrect deck {start}")
     require(start["rooms"] == 7 + deck and not start["mission"]["ready"], "unexpected initial mission")
     require(start["counts"]["shots"] == 0, "capture fired")
@@ -134,7 +143,8 @@ def main():
             with sync_playwright() as pw:
                 browser = pw.chromium.launch(
                     executable_path=args.chromium.resolve() if args.chromium else None,
-                    args=["--use-gl=angle", "--use-angle=swiftshader", "--enable-unsafe-swiftshader"])
+                    args=["--use-gl=angle", "--use-angle=swiftshader", "--enable-unsafe-swiftshader",
+                          "--disable-frame-rate-limit", "--disable-gpu-vsync"])
                 try:
                     page = browser.new_page(viewport={"width": 960, "height": 540},
                                             device_scale_factor=.5, service_workers="block")
