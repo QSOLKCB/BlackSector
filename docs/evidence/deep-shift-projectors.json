@@ -1,0 +1,86 @@
+{
+  "tool": "QSOLKCB/FOUNDRY",
+  "commit": "366eeb755ec2dfcaad4fa8af287f48352a447064",
+  "tree": "015edbcb3c06ab736c0fbb940e5660d6e431a6d9",
+  "bun": "1.3.5",
+  "profile": "compact",
+  "format": "blacksector.projector-audit.v1",
+  "renderSourceSha256": "c8436c4999c2a36d3b13c8208bb25dcee744408a0c5bd9e659c2230b930bba1f",
+  "fixtures": [
+    {
+      "name": "access",
+      "sha256": "3d9fb8485157f61baeaa3f001ee225ceae1352823e682073d34d3227d65e14a4",
+      "bytes": 46740,
+      "triangles": 1286,
+      "vertices": 3858,
+      "previewIssues": [],
+      "budgetIssues": [],
+      "runtimeIssues": [
+        "redistribution review",
+        "asset SHA-256 identity"
+      ],
+      "equivalence": "NOT RUN",
+      "disposition": "local-only"
+    },
+    {
+      "name": "coolant",
+      "sha256": "95538ecf7349be0ad8958d9cefb32062c458106fcf77a0341ed9a6a0b72b1844",
+      "bytes": 47532,
+      "triangles": 1308,
+      "vertices": 3924,
+      "previewIssues": [],
+      "budgetIssues": [],
+      "runtimeIssues": [
+        "redistribution review",
+        "asset SHA-256 identity"
+      ],
+      "equivalence": "NOT RUN",
+      "disposition": "local-only"
+    },
+    {
+      "name": "uplink",
+      "sha256": "57985850f2fda4765930f283b191a738aa66826a8625210bf1e6117f097e998b",
+      "bytes": 53500,
+      "triangles": 1474,
+      "vertices": 4422,
+      "previewIssues": [],
+      "budgetIssues": [],
+      "runtimeIssues": [
+        "redistribution review",
+        "asset SHA-256 identity"
+      ],
+      "equivalence": "NOT RUN",
+      "disposition": "local-only"
+    },
+    {
+      "name": "lift",
+      "sha256": "e1496cd41cfe4d097ffe08a4ed9b57f97e7d5b20e77c6bb3dac30ec21b1e1a23",
+      "bytes": 47728,
+      "triangles": 1312,
+      "vertices": 3936,
+      "previewIssues": [],
+      "budgetIssues": [],
+      "runtimeIssues": [
+        "redistribution review",
+        "asset SHA-256 identity"
+      ],
+      "equivalence": "NOT RUN",
+      "disposition": "local-only"
+    },
+    {
+      "name": "overload",
+      "sha256": "c9d1c093c0d3ad91d764667d2e577c6a88d581e459b439a35217aca0a20d5c65",
+      "bytes": 46452,
+      "triangles": 1278,
+      "vertices": 3834,
+      "previewIssues": [],
+      "budgetIssues": [],
+      "runtimeIssues": [
+        "redistribution review",
+        "asset SHA-256 identity"
+      ],
+      "equivalence": "NOT RUN",
+      "disposition": "local-only"
+    }
+  ]
+}

@@ -13,7 +13,7 @@
       "nestedVANILLAJS": {
         "release": "v3.5.0",
         "commit": "9d95d74b355ec17add32db0b55f0f71130f9c004",
-        "scope": "math, collision, combat3d, weapons, projectiles, weapon-feel; one coherent v3.5.0 pin"
+        "scope": "math, collision, navigation, combat3d, weapons, projectiles, weapon-feel; one coherent v3.5.0 pin"
       },
       "files": [
         {
@@ -126,6 +126,14 @@
           "gitBlobSha256": "2da2525400ff5fa7b96396462b86e84d5f63b7b24afc4f2f83bc524299dee52e",
           "sha256": "a0adcd145fe35ce085d4fba4e83e5e57c10de8d5bc6287f53e7c2d49afcbfb9f",
           "bytes": 9378,
+          "licence": "Apache-2.0"
+        },
+        {
+          "source": "vendor/vanillajs/modules/navigation/index.js",
+          "destination": "vendor/fpsjs/vendor/vanillajs/modules/navigation/index.js",
+          "gitBlobSha256": "01caacf610f03edbd98c389ebfc37ce4e8577291c7585db20b128ce531d729bd",
+          "sha256": "d565333fcc9ffa024ba261697f520fd34ef95ecb7e31d9d614b4dd9ec3f4a5ed",
+          "bytes": 10165,
           "licence": "Apache-2.0"
         }
       ],

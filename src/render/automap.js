@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: Apache-2.0
-// Optional full facility map. No live enemy locations or simulation mutation.
+// Optional facility map. Only mission-specific marked targets disclose positions.
+import {ShiftRoute,destinations} from "./shift-route.js";
 import {industrialPlan} from "./industrial-data.js";
 import {COMPLEX_FORMAT} from "../generation/complex.js";
 const colors={corridor:"#32434d",machine:"#66503b",reactor:"#315b59",laboratory:"#4a6379",cargo:"#776340",control:"#365676"};
@@ -11,11 +12,12 @@ export function mapData(level){
   const [x,,z]=b.center,[w,,d]=b.size;
   for(let j=z-d/2;j<z+d/2;j++)for(let i=x-w/2;i<x+w/2;i++)cells[j*width+i]=b.material==="wall"?1:2;
  }
- return {width,height,cells,rooms:plan.rooms,patches:plan.patches,doors:level.format===COMPLEX_FORMAT?level.doors.map(g=>({id:g.id,center:[...g.center],size:[...g.size]})):[],exit:[...level.exit],supplies:level.supplies.map(s=>({id:s.id,position:[...s.position]}))};
+ return {width,height,cells,rooms:plan.rooms,patches:plan.patches,doors:level.format===COMPLEX_FORMAT?level.doors.map(g=>({id:g.id,center:[...g.center],size:[...g.size]})):[],exit:[...level.exit],supplies:level.supplies.map(s=>({id:s.id,kind:s.kind,position:[...s.position]}))};
 }
 export class Automap{
  constructor(canvas,level){
   this.canvas=canvas;this.data=mapData(level);
+  if(level.kind==="shift")this.route=new ShiftRoute(this.data);
   this.canvas.width=320;this.canvas.height=260;
   this.background=document.createElement("canvas");this.background.width=320;this.background.height=260;
   const {width,height,patches,cells,rooms}=this.data;
@@ -28,7 +30,7 @@ export class Automap{
   for(let i=0;i<cells.length;i++)if(cells[i])rect(i%width,Math.floor(i/width),1,1,cells[i]===1?"#15212a":"#aa8b62");
   g.font="9px monospace";g.textAlign="center";g.textBaseline="middle";g.fillStyle="#f1f3f4";
   for(const room of rooms)g.fillText(room.number,this.x+room.cx*this.scale,this.z+room.cz*this.scale);
-  g.font="11px monospace";g.textAlign="left";g.fillStyle="#afc5ce";g.fillText("M · MAP   ◇ EXIT   ■ GATE",8,249);
+  g.font="11px monospace";g.textAlign="left";g.fillStyle="#afc5ce";g.fillText(this.route?"M  MAP    ◆ TASK    ◇ LIFT    + HEALTH":"M · MAP   ◇ EXIT   ■ GATE",8,249);
  }
  draw(s){
   const g=this.ctx,scale=this.scale,x=this.x,z=this.z,at=p=>[x+p[0]*scale,z+p[1]*scale];
@@ -39,9 +41,27 @@ export class Automap{
    g.fillStyle=states.get(gate.id)?"#75cba0":"#ff8a67";
    g.fillRect(gx-gate.size[0]*scale/2-1,gz-gate.size[2]*scale/2-1,gate.size[0]*scale+2,gate.size[2]*scale+2);
   }
-  const [ex,ez]=at(this.data.exit);g.strokeStyle="#8bffc2";g.lineWidth=2;g.beginPath();g.moveTo(ex,ez-5);g.lineTo(ex+5,ez);g.lineTo(ex,ez+5);g.lineTo(ex-5,ez);g.closePath();g.stroke();
-  for(const item of this.data.supplies)if(!s.collected.includes(item.id)){const [sx,sz]=at(item.position);g.fillStyle="#ffc46b";g.fillRect(sx-2,sz-2,4,4);}
+  if(this.route){
+   const goals=destinations(s,this.data.exit);
+   const path=this.route.nearest([s.player.position[0],s.player.position[2]],goals);
+   g.strokeStyle=s.mission.ready?"#77ffce":"#ffd073";g.lineWidth=2;
+   g.beginPath();g.moveTo(...at([s.player.position[0],s.player.position[2]]));
+   for(const p of path)g.lineTo(...at(p));
+   g.stroke();
+   for(const goal of goals){
+    if(goal.kind==="lift")continue;
+    const [gx,gz]=at(goal.position);
+    g.save();g.translate(gx,gz);g.rotate(Math.PI/4);
+    g.fillStyle=goal.kind==="target"?"#ff6567":"#ffc344";
+    g.fillRect(-5,-5,10,10);g.lineWidth=1.5;g.strokeStyle="#2a1706";g.strokeRect(-5,-5,10,10);
+    g.restore();
+   }
+  }
+  const [ex,ez]=at(this.data.exit);g.strokeStyle=s.mission&&!s.mission.ready?"#76b5dc":"#8bffc2";g.lineWidth=2;g.beginPath();g.moveTo(ex,ez-5);g.lineTo(ex+5,ez);g.lineTo(ex,ez+5);g.lineTo(ex-5,ez);g.closePath();g.stroke();
+  for(const item of this.data.supplies)if(!s.collected.includes(item.id)){const [sx,sz]=at(item.position);if(item.kind==="health"){
+   g.fillStyle="#9bffc3";g.fillRect(sx-5,sz-1.5,10,3);g.fillRect(sx-1.5,sz-5,3,10);
+  }else{g.fillStyle="#ffc46b";g.fillRect(sx-2,sz-2,4,4);}}
   const [px,pz]=at([s.player.position[0],s.player.position[2]]);
-  g.save();g.translate(px,pz);g.rotate(-s.aim.yaw);g.fillStyle="#eaf8ff";g.beginPath();g.moveTo(0,-7);g.lineTo(4,4);g.lineTo(-4,4);g.closePath();g.fill();g.restore();
+  g.save();g.translate(px,pz);g.rotate(-s.aim.yaw);g.fillStyle="#eaf8ff";g.beginPath();g.moveTo(0,-7);g.lineTo(4,4);g.lineTo(-4,4);g.closePath();g.lineWidth=3;g.strokeStyle="#081016";g.stroke();g.fill();g.restore();
  }
 }

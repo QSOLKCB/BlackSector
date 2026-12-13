@@ -19,6 +19,10 @@
 
 The owner approved bringing environment design ahead of audio following the BS-004 Ultra-mode playthrough. The former BS-005 Sonic Assault is deferred to BS-007; former Sector Variations expands into BS-006. Earlier merges are not automatically qualified releases. BS-005 builds a visual vocabulary on the existing topology; BS-006 must qualify the 64×64 FPSJS navigation, 256-solid and 16-actor combat constraints or use bounded connected sectors before expanding geometry.
 
+## Deep Shift playtest
+
+The owner requested a longer playable run with more varied levels. [Deep Shift](docs/DEEP-SHIFT.md) is an opt-in experiment using independently compiled decks. The standalone Complex admission gate remains closed. This review neither qualifies a numbered milestone nor changes release sequencing.
+
 ## Sequencing
 
 PR 2 starts with a fixed, polished combat-room fixture, then uses the same scene and gameplay path for generated facilities. This is one small vertical slice, not a separate generator-only tech demo. See [BS-001](docs/missions/BS-001.md) and the [generator contract](docs/PROCEDURAL-GENERATION.md).

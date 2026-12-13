@@ -8,6 +8,10 @@ import {Bloom} from "./bloom.js";
 import {setupHDR,drawWithFallback} from "./recovery.js";
 import {ImpactFX} from "./impact-fx.js";
 import {installIndustrial,animateIndustrial} from "./industrial-view.js";
+import {previewActor,CANDIDATE} from "./revenant.js";
+import {hiddenRig} from "./occlusion.js";
+import {ShiftBeacons} from "./shift-beacons.js";
+import {installShift} from "./shift-view.js";
 import {FAMILIES} from "./industrial-data.js";
 import {createHostileRig,hostileGeometries,updateHostileRig} from "./hostile-view.js";
 const mat=(color,metalness=.3,roughness=.6,extra={})=>new T.MeshStandardMaterial({color,metalness,roughness,...extra});
@@ -45,7 +49,8 @@ export class View{
     for(let i=0;i<uv.count;i++){const f=Math.floor(i/4);const u=f<2?size[2]:size[0],v=f===2||f===3?size[2]:size[1];uv.setXY(i,uv.getX(i)*u,uv.getY(i)*v);}
     this.geos.add(g);const mesh=new T.Mesh(g,m);mesh.position.set(...pos);mesh.castShadow=shadows;mesh.receiveShadow=shadows;parent.add(mesh);return mesh;
    };
-   const equipment=new Map((run.gates.length?run.level.equipment:[]).map(e=>[e.solidIndex,e.kind]));
+   const shift=run.level.kind==="shift";
+   const equipment=new Map((run.gates.length||shift?run.level.equipment:[]).map(e=>[e.solidIndex,e.kind]));
    const equipmentMaterials=new Map();
    for(const [kind,color] of [["cargo","#b29a68"],["console","#728b99"],["machine","#6d9089"]]){
     if(![...equipment.values()].includes(kind))continue;
@@ -68,12 +73,13 @@ export class View{
     const marker=box([x,3.13,z],horizontal?[.23,.10,gate.size[2]]:[gate.size[0],.10,.23],green,this.scene,false);
     marker.visible=false;this.gateMeshes.set(gate.id,{group,marker});
    }
-   this.industrial=this.profile.texture>0?installIndustrial(this,run,make,box):null;
-   Object.assign(this.metrics,{industrial:!!this.industrial,roomFamilies:this.industrial?new Set(this.industrial.plan.rooms.map(p=>p.family)).size:0,surfacePatches:this.industrial?.plan.patches.length??0,wallPanels:this.industrial?.plan.mounts.length??0});
-   this.scene.add(new T.HemisphereLight("#bad1e5","#343038",1.7));
-   this.key=new T.PointLight("#d8e9ff",15,13,2);this.key.position.set(0,.35,-.5);this.camera.add(this.key);
    this.lights=[];
-   for(const d of run.level.details){const room=run.level.rooms.find(r=>r.id===d.room);const x=room.cx+.5,z=room.cz+.5;
+   if(shift&&this.profile.texture>0)this.shift=installShift(this,run.level,make);
+   this.industrial=this.shift??(this.profile.texture>0?installIndustrial(this,run,make,box):null);
+   Object.assign(this.metrics,{industrial:!!this.industrial,roomFamilies:this.industrial?new Set(this.industrial.plan.rooms.map(p=>p.family)).size:0,surfacePatches:this.industrial?.plan.patches.length??0,wallPanels:this.shift?.panelCount??this.industrial?.plan.mounts.length??0});
+   if(!this.shift)this.scene.add(new T.HemisphereLight("#bad1e5","#343038",1.7));
+   this.key=new T.PointLight("#d8e9ff",15,13,2);this.key.position.set(0,.35,-.5);this.camera.add(this.key);
+   if(!this.shift)for(const d of run.level.details){const room=run.level.rooms.find(r=>r.id===d.room);const x=room.cx+.5,z=room.cz+.5;
     const themed=this.industrial?.plan.rooms.find(p=>p.id===room.id);
     if(!themed){box([x,3.13,z],[2.7,.11,.33],dark);box([x,3.06,z],[2.5,.055,.21],amber);
      for(const dx of [-1.3,1.3])box([x+dx,2.99,z],[.13,.14,Math.max(2,room.h-2)],steel);
@@ -85,9 +91,23 @@ export class View{
    }
    this.shadow=new T.SpotLight("#c7e0ff",45,24,.58,.6,2);this.shadow.position.set(0,.25,-.2);this.shadow.target.position.set(0,0,-8);this.shadow.castShadow=this.profile.shadow>0;const shadowSize=Math.min(this.profile.shadow||1024,this.renderer.capabilities.maxTextureSize);this.shadow.shadow.mapSize.set(shadowSize,shadowSize);this.shadow.shadow.bias=-.0003;this.camera.add(this.shadow,this.shadow.target);
    this.enemies=new Map();
+   this.previewId=previewActor(run.level,run.roster);
+   this.occluders=shift?run.world.boxes.filter(b=>b.material==="wall"&&b.min[1]<=0&&b.max[1]>=3.2):[];
    const rigGeometry=hostileGeometries(this.geos);
    for(const e of run.roster){
     const rig=createHostileRig(e.role,rigGeometry,make);this.scene.add(rig.group);this.enemies.set(e.id,rig);
+    if(e.marked){
+     // The boss and marked guardians use the same collision silhouette.
+     // A floating, depth-tested chevron stays above the actual head.
+     const warden=run.level.deck===4;
+     rig.armour.color.set(warden?"#963848":"#ad713c");
+     rig.visor.color.set("#ffb422");rig.visor.emissive.set("#ffb422");
+     const marker=make("#ffa129",0,1,{emissive:"#ffac28",emissiveIntensity:2.6});
+     for(let i=0;i<(warden?2:1);i++)for(const side of [-1,1]){
+      const arm=box([side*.085,2.03+.15*i,0],[.22,.045,.035],marker,rig.group,false);
+      arm.rotation.z=side*.62;
+     }
+    }
    }
    // Preallocate exactly one optional drop mesh per actor; no allocations on death.
    this.dropMeshes=new Map();
@@ -97,8 +117,9 @@ export class View{
     box([0,.25,0],[.29,.045,.29],e.role==="hunter"?green:amber,group);
     this.dropMeshes.set(dropId(e.id),group);
    }
-   this.supplies=new Map();for(const s of run.level.supplies){const group=new T.Group();group.position.set(s.position[0],0,s.position[1]);this.scene.add(group);box([0,.16,0],[.48,.32,.48],dark,group);box([0,.33,0],[.4,.06,.4],amber,group);this.supplies.set(s.id,group);}
-   box([run.level.exit[0],.025,run.level.exit[1]],[1.4,.04,1.4],green);
+   this.supplies=new Map();for(const s of run.level.supplies){const group=new T.Group();group.position.set(s.position[0],0,s.position[1]);this.scene.add(group);box([0,.16,0],[.48,.32,.48],dark,group);box([0,.33,0],[.4,.06,.4],s.kind==="health"?green:amber,group);this.supplies.set(s.id,group);}
+   if(shift)this.beacons=new ShiftBeacons(this.scene,run.level);
+   else box([run.level.exit[0],.025,run.level.exit[1]],[1.4,.04,1.4],green);
    this.weapons=new Map();
    const flashGeo=new T.SphereGeometry(.12,8,6);this.geos.add(flashGeo);
    const weaponMaps=this.industrial?Object.fromEntries(["weapon-metal","weapon-grip"].map(kind=>[kind,materialMaps(kind,this.profile.texture,this.textures,this.renderer.capabilities.getMaxAnisotropy())])):null;
@@ -134,6 +155,18 @@ export class View{
    this.previousPlayer=null;this.walkPhase=0;
   }catch(e){this.dispose();throw e;}
  }
+ setRevenant(asset){
+  if(this.revenant===asset)return;
+  if(asset&&this.renderer.capabilities.maxTextureSize<CANDIDATE.dimension)
+   throw Error("This GPU cannot display the 2048px model texture.");
+  for(const rig of this.enemies?.values()??[]){
+   rig.suit?.dispose();
+   rig.suit=null;
+   rig.chassis.visible=true;
+  }
+  this.revenant?.releaseGPU();
+  this.revenant=asset;
+ }
  render(s,settings){
   const w=this.canvas.clientWidth,h=this.canvas.clientHeight;if(!w||!h)return;
   if(this.disposed)return;
@@ -155,7 +188,17 @@ export class View{
    for(const flash of w.flashes)flash.visible=s.presentation.flash>0;
   }
   this.flashLight.color.set(active.model.energy);this.flashLight.intensity=s.presentation.flash>0?3:0;
-  for(const e of s.enemies)updateHostileRig(this.enemies.get(e.id),e,s);
+  for(const e of s.enemies){
+   const rig=this.enemies.get(e.id);
+   if(this.revenant && !rig.suit && (e.id===this.previewId || s.mission?.returning?.includes(e.id))){
+    rig.suit=this.revenant.create();
+    rig.group.add(rig.suit.mesh);
+    rig.chassis.visible=false;
+    rig.previous=null;
+   }
+   updateHostileRig(rig,e,s);
+   if(rig.group.visible&&this.occluders.length&&hiddenRig(this.occluders,s.player.position,e.position))rig.group.visible=false;
+  }
   for(const [id,m] of this.dropMeshes){
    const drop=s.drops.find(p=>p.id===id);
    m.visible=!!drop&&!s.collected.includes(id);
@@ -170,11 +213,12 @@ export class View{
   }
   for(const [id,m] of this.supplies)m.visible=!s.collected.includes(id);
   for(const gate of s.doors??[]){const mesh=this.gateMeshes.get(gate.id);mesh.group.visible=!gate.open;mesh.marker.visible=gate.open;}
-  animateIndustrial(this.industrial,s.tick);
+  this.beacons?.update(s);
+  if(this.shift)this.shift.update(s);else animateIndustrial(this.industrial,s.tick);
   this.fx?.update(s);
   this.renderer.info.reset();
   drawWithFallback(this,settings);
   const info=this.renderer.info;Object.assign(this.metrics,{calls:info.render.calls,triangles:info.render.triangles,width:this.canvas.width,height:this.canvas.height,ratio});
  }
- dispose(){if(this.disposed)return;this.disposed=true;this.bloom?.dispose();if(this.scene)this.scene.environment=null;this.environment?.dispose();for(const g of this.geos)g.dispose();for(const m of this.mats)m.dispose();for(const t of this.textures)t.dispose();for(const l of this.lights??[])l.dispose();this.shadow?.dispose();this.key?.dispose();this.flashLight?.dispose();this.renderer?.dispose();}
+ dispose(){if(this.disposed)return;this.disposed=true;this.setRevenant(null);this.beacons?.dispose();this.shift?.dispose();this.bloom?.dispose();if(this.scene)this.scene.environment=null;this.environment?.dispose();for(const g of this.geos)g.dispose();for(const m of this.mats)m.dispose();for(const t of this.textures)t.dispose();for(const l of this.lights??[])l.dispose();this.shadow?.dispose();this.key?.dispose();this.flashLight?.dispose();this.renderer?.dispose();}
 }

@@ -39,6 +39,7 @@ def play_ui(page, evidence):
         window.complexObserver=observeComplexUI();
     }""")
     page.select_option("#quality", "low")
+    page.locator("#options summary").click()
     page.select_option("#layout", "complex")
     page.locator("#seed").fill("2096")
     page.click("#start")
@@ -145,7 +146,10 @@ def main():
                 approved = page.evaluate("import('./src/game/milestone.js').then(m=>m.COMPLEX_ENABLED)")
                 if not approved:
                     require(page.locator("#layout").input_value() == "legacy", "unqualified default enabled")
-                    require(page.locator('#layout option[value="complex"]').is_disabled(), "unqualified option enabled")
+                    # Playwright may retarget is_disabled() to the selectable
+                    # parent. Assert the option itself before the forged launch.
+                    option = page.locator('#layout option[value="complex"]')
+                    require(option.evaluate("option => option.disabled"), "unqualified option enabled")
                     # A forged selection cannot bypass the normal start handler.
                     page.evaluate("document.querySelector('#layout').value='complex'")
                     page.click("#start")
