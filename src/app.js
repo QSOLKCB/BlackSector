@@ -17,7 +17,7 @@ import {frameSummary} from "./render/visual-profile.js";
 const $=id=>document.getElementById(id),canvas=$("view"),controls=new Controls();
 let run=null,view=null,previous=0,accumulator=0,paused=true,audio=null;
 let recipe=DEFAULT_ARMOURY, completed=[];
-let shots=null, revenant=null, modelVersion=0;
+let shots=null, revenant=null, closed=false;
 const finalDeck=DECKS.length-1;
 const seedInput=()=>{
  const value=$("seed").value;
@@ -123,42 +123,32 @@ function pause(message){
  }
  if(document.pointerLockElement===canvas)document.exitPointerLock();
 }
-function capture(suppressButton=false){if(!run||run.phase!=="running")return;controls.capture();if(!suppressButton)controls.up(0);audioStart();try{const result=canvas.requestPointerLock();result?.catch?.(()=>pause("Pointer lock denied; click Resume to retry."));}catch{pause("Pointer lock unavailable.");}}
+function capture(suppressButton,event){if(!run||run.phase!=="running")return;controls.capture(event.clientX,event.clientY);if(!suppressButton)controls.up(0);audioStart();try{const result=canvas.requestPointerLock();result?.catch?.(()=>pause("Pointer lock denied; click Resume to retry."));}catch{pause("Pointer lock unavailable.");}}
 const complexOption=$("layout").querySelector('option[value="complex"]');
 complexOption.disabled=!COMPLEX_ENABLED;
 $("layout").value=COMPLEX_ENABLED?"complex":"legacy";
 if(!COMPLEX_ENABLED)complexOption.textContent="Complex (12 rooms) — qualification pending";
 let automap=null,mapVisible=true,repaint=false;
 
-// The private preview belongs to this tab, independently of run/retry.
-// The input is cleared immediately so the same file can be selected again.
-function selectModel(asset){
- view?.setRevenant(asset);
- revenant?.dispose();
- revenant=asset;
- $("removeModel").hidden=!asset;
- $("modelStatus").textContent=asset?"Revenant active · local preview only":"Select revenant-candidate.pending.glb";
- repaint=true;
-}
-$("pickModel").onclick=()=>$("revenantFile").click();
-$("removeModel").onclick=()=>{modelVersion++;selectModel(null);};
-$("revenantFile").onchange=async event=>{
- const file=event.target.files[0];
- event.target.value="";
- if(!file||$("pickModel").disabled)return;
- const current=++modelVersion;
- $("pickModel").disabled=true;
- $("modelStatus").textContent="Checking candidate…";
- let asset;
+// One shared skin per page. The campaign can start during loading, but
+// wait for the first training frame so its target never changes mid-shot.
+async function prepareRevenant(){
+ const status=$("modelStatus");
  try{
-  asset=await loadRevenant(file);
-  if(current!==modelVersion){asset.dispose();return;}
-  selectModel(asset);
+  const asset=await loadRevenant();
+  if(closed){asset.dispose();return;}
+  revenant=asset;
+  view?.setRevenant(asset);
+  repaint=true;
+  status.dataset.state="ready";
+  status.textContent="Revenant active · Model by UXC SANI via Pixabay";
  }catch(error){
-  asset?.dispose();
-  if(current===modelVersion)$("modelStatus").textContent=error.message+(revenant?" Previous model still active.":"");
- }finally{$("pickModel").disabled=false;}
-};
+  status.dataset.state="fallback";
+  status.textContent="Standard machines active · Revenant unavailable";
+  console.warn("Revenant unavailable",error);
+ }finally{$("fixture").disabled=false;}
+}
+prepareRevenant();
 window.addEventListener("resize",()=>{repaint=true;});
 $("options").addEventListener("input",()=>{repaint=true;});
 function toggleMap(){mapVisible=!mapVisible;$("automap").hidden=!mapVisible;}
@@ -187,13 +177,10 @@ function start(mode){
   const next=new Session(result.level,continuing?run.armoury:recipe);
   replacing=true;view?.dispose();view=null;run=null;
   view=new View(canvas,next,$("quality").value);run=next;completed=history;
-  if(revenant){
-   try{view.setRevenant(revenant);}
-   catch(error){selectModel(null);$("modelStatus").textContent=error.message;}
-  }
+  if(revenant)view.setRevenant(revenant);
   automap=new Automap($("automap"),next.level);$("automap").hidden=!mapVisible;
   resetMetrics();controls.reset(0);$("hud").hidden=false;
-  $("revenant").open=$("tuning").open=$("options").open=false;
+  $("tuning").open=$("options").open=false;
   $("deck").textContent=run.mission?"0"+(run.level.deck+1)+" / "+DECKS[run.level.deck].name:"BlackSector";
   const initial=run.snapshot();
   view.render(initial,settings());drawHud(initial);
@@ -202,7 +189,7 @@ function start(mode){
  }catch(e){if(replacing)renderFailure(e);else pause(String(e.message));}
 }
 for(const mode of ["start","shift","next","retry","fixture"])$(mode).onclick=()=>start(mode);
-$("resume").onclick=()=>capture(false);
+$("resume").onclick=e=>capture(false,e);
 $("restart").onclick=()=>{
  // Opening the launch controls leaves the current deck resumable until
  // another session has been generated successfully.
@@ -216,7 +203,7 @@ $("restart").onclick=()=>{
   preview();
  }
 };
-canvas.addEventListener("mousedown",e=>{if(document.pointerLockElement!==canvas){if(e.button===0)capture(true);return;}controls.down(e.button);});
+canvas.addEventListener("mousedown",e=>{if(document.pointerLockElement!==canvas){if(e.button===0)capture(true,e);return;}controls.down(e.button);});
 document.addEventListener("mouseup",e=>controls.up(e.button));
 canvas.addEventListener("wheel",e=>{if(document.pointerLockElement!==canvas||!run||!e.deltaY)return;e.preventDefault();const selected=controls.select>=0?controls.select:run.snapshot().presentation.selected;controls.choose((selected+(e.deltaY>0?1:3))%4);},{passive:false});canvas.addEventListener("contextmenu",e=>e.preventDefault());
 document.addEventListener("pointerlockchange",()=>{const locked=document.pointerLockElement===canvas;controls.lock(locked);paused=!locked;accumulator=0;if(locked){$("menu").hidden=true;previous=performance.now();resetMetrics();}else if(run&&run.phase==="running")pause("Paused. Resume to continue.");});
@@ -287,7 +274,7 @@ function frame(now){
 requestAnimationFrame(frame);
 window.addEventListener("pagehide",event=>{
  if(event.persisted)return;
- modelVersion++;
+ closed=true;
  view?.dispose();revenant?.dispose();
  shots?.dispose();audio?.close().catch(()=>{});
 });

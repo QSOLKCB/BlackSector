@@ -45,8 +45,9 @@ summary:hover{color:var(--gold)}
 .settings{display:grid;grid-template-columns:repeat(auto-fit,minmax(205px,1fr));gap:14px;margin:20px 0}
 .settings label:last-child{grid-column:1/-1}
 #layout{max-width:70%;text-overflow:ellipsis}
-#revenant p{font-size:14px;line-height:1.45;color:#c3d1d7}
-#revenant #modelStatus{color:var(--gold);font:13px/1.45 var(--mono);overflow-wrap:anywhere;margin-bottom:0}
+#modelStatus{font:12px/1.5 var(--mono);color:#afc7d4;margin:8px 0}
+#modelStatus[data-state="fallback"]{color:var(--gold)}
+#fixture:disabled{opacity:.55;cursor:wait}
 #tuneStatus{font:12px var(--mono);color:#c7d5d9}
 .help{color:var(--muted);font:13px/1.85 Arial,sans-serif;margin:16px 0 0}
 .help b{font:700 12px var(--mono);color:#dfedf0}

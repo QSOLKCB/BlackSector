@@ -26,11 +26,9 @@ Choose **Settings → Sound level** for the effects volume, including interface 
 
 ## Revenant
 
-Select **Revenant · local model → Choose GLB** on the menu, then choose `revenant-candidate.pending.glb`. The training room is the quickest way to see the result. In Deep Shift, only the two possible return slots and the Black Core Warden wear the suit. Select **Remove** to restore the standard rigs. A page reload clears the selection. No file is uploaded or stored by the app.
+Open **Training room** for an immediate encounter with the animated Revenant. On Intake, up to two machines return in these suits after you take the key. On Black Core, look for the Warden wearing one beneath the double gold chevron. The suit changes the appearance only. Damage, collisions, objectives and replays still use the same simulation.
 
-- Model by [UXC SANI (uxsani) via Pixabay](https://pixabay.com/3d-models/model-cgi-vfx-3d-render-blender-2678/), published 13 October 2025 under the [Pixabay Content License](https://pixabay.com/service/terms/). The game’s Apache-2.0 licence covers its original code. The separate model retains its own terms. This repository distributes neither GLB.
-- The [FOUNDRY REVENANT benchmark](https://github.com/QSOLKCB/FOUNDRY/blob/366eeb755ec2dfcaad4fa8af287f48352a447064/docs/BENCHMARKS.md) identifies the exact reduced candidate. SHA-256 `cdb2310ab900c395093390e48da2b8a22f63b71364541a2c52edcf24ea9274a6`. 3,993,072 bytes, 28,199 triangles, 84,563 vertices and one 2048² texture. The 516,184-triangle source exceeds the elite budget. Renaming a different export will not make it match.
-- Use localhost for Web Crypto. The loader verifies file length and hash before parsing, enforces the elite budget, rejects external assets and checks the fitted bounds. A failed replacement leaves the last valid choice active. The static suit receives a nine-bone walking rig and a shoulder fit in memory. Positions, hit regions, health, markers, objectives and replays remain under the existing game rules. This is a local appearance preview, with visual acceptance pending.
+The game loads the fitted suit automatically from the game folder. **Settings** shows its status. If the file is missing, damaged or unavailable after eight seconds, the standard machines take its place. You can start Deep Shift while the asset loads. See [Revenant credits, terms and build details](REVENANT.md).
 
 ## Technical scope
 
@@ -56,7 +54,7 @@ uv run --no-project --with playwright==1.62.0 python scripts/compare_shift_frame
 
 The smoke uses trusted browser input and a controlled clock on Low with seed 2096. It reads actual state to steer and checks movement, firing, interactions, map toggles, pixel readback, offline requests and exact per-deck replay. Its driver knows machine locations. On slow software renderers, `--render-every 40` samples WebGL draws while preserving the HUD, inputs and simulation. The receipt reports the requested and rendered frame counts. The separate High comparison renders two fixed camera probes per deck with and without whole-rig occlusion and compares every RGBA byte.
 
-Optionally add `--revenant /path/to/revenant-candidate.pending.glb` to the shift smoke. Keep the screenshots in a private evidence directory. The test checks file rejection and removal, samples 34 animated poses against the existing upright regions, and verifies the returning patrol and Warden appearances. These samples cannot prove complete visual or collision equivalence. The audio smoke uses Chromium’s offline stereo renderer plus a real capture, quick click and mute check.
+The shift smoke checks automatic loading before any input, samples 34 animated poses against the existing upright regions, verifies stride motion and checks the returning patrol and Warden appearances. The samples do not establish complete visual or collision equivalence. The audio smoke uses Chromium’s offline stereo renderer plus a real capture, quick click and mute check.
 
 The [projector audit](DEEP-SHIFT-PROJECTORS.md) records the offline FOUNDRY command and geometry identities. See the [donor inventory](DONORS.md) for all runtime pins.
 

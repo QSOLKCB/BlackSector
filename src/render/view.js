@@ -8,7 +8,7 @@ import {Bloom} from "./bloom.js";
 import {setupHDR,drawWithFallback} from "./recovery.js";
 import {ImpactFX} from "./impact-fx.js";
 import {installIndustrial,animateIndustrial} from "./industrial-view.js";
-import {previewActor,CANDIDATE} from "./revenant.js";
+import {revenantActor} from "./revenant.js";
 import {hiddenRig} from "./occlusion.js";
 import {ShiftBeacons} from "./shift-beacons.js";
 import {installShift} from "./shift-view.js";
@@ -91,7 +91,7 @@ export class View{
    }
    this.shadow=new T.SpotLight("#c7e0ff",45,24,.58,.6,2);this.shadow.position.set(0,.25,-.2);this.shadow.target.position.set(0,0,-8);this.shadow.castShadow=this.profile.shadow>0;const shadowSize=Math.min(this.profile.shadow||1024,this.renderer.capabilities.maxTextureSize);this.shadow.shadow.mapSize.set(shadowSize,shadowSize);this.shadow.shadow.bias=-.0003;this.camera.add(this.shadow,this.shadow.target);
    this.enemies=new Map();
-   this.previewId=previewActor(run.level,run.roster);
+   this.revenantId=revenantActor(run.level,run.roster);
    this.occluders=shift?run.world.boxes.filter(b=>b.material==="wall"&&b.min[1]<=0&&b.max[1]>=3.2):[];
    const rigGeometry=hostileGeometries(this.geos);
    for(const e of run.roster){
@@ -157,8 +157,6 @@ export class View{
  }
  setRevenant(asset){
   if(this.revenant===asset)return;
-  if(asset&&this.renderer.capabilities.maxTextureSize<CANDIDATE.dimension)
-   throw Error("This GPU cannot display the 2048px model texture.");
   for(const rig of this.enemies?.values()??[]){
    rig.suit?.dispose();
    rig.suit=null;
@@ -190,7 +188,7 @@ export class View{
   this.flashLight.color.set(active.model.energy);this.flashLight.intensity=s.presentation.flash>0?3:0;
   for(const e of s.enemies){
    const rig=this.enemies.get(e.id);
-   if(this.revenant && !rig.suit && (e.id===this.previewId || s.mission?.returning?.includes(e.id))){
+   if(this.revenant && !rig.suit && (e.id===this.revenantId || s.mission?.returning?.includes(e.id))){
     rig.suit=this.revenant.create();
     rig.group.add(rig.suit.mesh);
     rig.chassis.visible=false;

@@ -1,58 +1,63 @@
 // SPDX-License-Identifier: Apache-2.0
-// Optional, in-memory preview of the owner's AF-BENCH-001 candidate.
-// Only the accepted identity is decoded. No model data is shipped or fetched.
+// Game skin adapted from UXC SANI via Pixabay. Asset terms and provenance
+// are separate from this code. See docs/REVENANT.md.
 import * as T from "../../vendor/three/build/three.module.min.js";
-import {inspectGLB,budgetIssues} from "../../foundry/glb.js";
 
-export const CANDIDATE = Object.freeze({
-  bytes:3993072, sha256:"cdb2310ab900c395093390e48da2b8a22f63b71364541a2c52edcf24ea9274a6",
-  triangles:28199, dimension:2048
+export const REVENANT=Object.freeze({
+  bytes:360996,vertices:19179,triangles:28199,
+  sha256:"96a732793efdb754092af685b76ab0b6e59a21efcb95bad077eed8f6928db71b"
 });
+const url=new URL("../../assets/revenant.bin",import.meta.url);
 
-export async function checkCandidate(file) {
-  if(file?.size!==CANDIDATE.bytes)throw Error("Choose the reduced 3,993,072-byte Revenant GLB.");
-  const buffer=await file.arrayBuffer();
-  if(buffer.byteLength!==CANDIDATE.bytes)throw Error("Incomplete file.");
-  if(!globalThis.crypto?.subtle)throw Error("Open BlackSector on localhost to verify the file.");
-  const digest=new Uint8Array(await crypto.subtle.digest("SHA-256",buffer));
-  const hash=Array.from(digest,v=>v.toString(16).padStart(2,"0")).join("");
-  if(hash!==CANDIDATE.sha256)throw Error("The GLB does not match FOUNDRY’s Revenant candidate.");
-  const report=inspectGLB(buffer,{maxTextureSize:CANDIDATE.dimension});
-  if(budgetIssues(report,"elite").length||report.triangles!==CANDIDATE.triangles)
-    throw Error("Model exceeds the local preview budget.");
-  return buffer;
+// BSR1 has one bounded layout, no external references or payload-defined
+// allocation sizes. The game owns all bone transforms and materials.
+export function decodeSuit(buffer){
+  if(buffer.byteLength!==REVENANT.bytes)throw Error("Unexpected suit size");
+  const data=new DataView(buffer);
+  const {vertices:n,triangles}=REVENANT;
+  if(data.getUint32(0)!==0x42535231||data.getUint32(4,true)!==n||data.getUint32(8,true)!==3*triangles)
+    throw Error("Invalid suit header");
+  const xyz=new Float32Array(3*n),uv=new Float32Array(2*n);
+  const joints=new Uint16Array(4*n),weights=new Float32Array(4*n);
+  const indices=new Uint16Array(3*triangles);
+  let p=12;
+  for(let i=0;i<n;i++,p+=10){
+    const x=data.getInt16(p,true)/16384,y=data.getInt16(p+2,true)/16384,z=data.getInt16(p+4,true)/16384;
+    const bone=data.getUint8(p+6),a=data.getUint8(p+7),b=data.getUint8(p+8);
+    if(y<0||y>1.8||Math.hypot(x,z)>(y>=1.4?.24:.35))throw Error("Suit outside actor bounds");
+    if(!(bone&1)||bone>7||a+b>255)throw Error("Invalid suit skin");
+    xyz[3*i]=x;xyz[3*i+1]=y;xyz[3*i+2]=z;
+    uv[i*2]=(data.getUint8(p+9)+.5)/256;uv[i*2+1]=.5;
+    joints[4*i+1]=bone;joints[4*i+2]=bone+1;
+    weights[4*i]=(255-a-b)/255;weights[4*i+1]=a/255;weights[4*i+2]=b/255;
+  }
+  for(let i=0;i<indices.length;i++,p+=2){
+    const index=data.getUint16(p,true);
+    if(index>=n)throw Error("Invalid suit index");
+    indices[i]=index;
+  }
+  const geometry=new T.BufferGeometry();
+  geometry.setAttribute("position",new T.BufferAttribute(xyz,3));
+  geometry.setAttribute("uv",new T.BufferAttribute(uv,2));
+  geometry.setAttribute("skinIndex",new T.BufferAttribute(joints,4));
+  geometry.setAttribute("skinWeight",new T.BufferAttribute(weights,4));
+  geometry.setIndex(new T.BufferAttribute(indices,1));
+  geometry.computeVertexNormals();
+  return geometry;
 }
 
-// In the fitted +Z-forward metre frame, separate the cuffs from the coat
-// before blending the shoulder, hip and knee seams. CPU setup happens once.
-// The bind pose is static. Bone weights never affect the simulation.
-export function weightSuit(geometry) {
-  const pos=geometry.getAttribute("position");
-  const indices=new Uint16Array(4*pos.count), weights=new Float32Array(4*pos.count);
-  const smooth=T.MathUtils.smoothstep;
-  for(let i=0;i<pos.count;i++){
-    const x=pos.getX(i),y=pos.getY(i),w=Math.abs(x);
-    // Ease the shoulders inside the narrower upper region for any yaw.
-    // The authored GLB remains untouched on disk.
-    const fit=1-.18*smooth(y,1.23,1.385);
-    pos.setXYZ(i,x*fit,y,pos.getZ(i)*fit);
-    const side=x<0?1:5;
-    const arm=y>.735 && w>.19;
-    const joint=arm?side+2:side;
-    const limb=arm?smooth(w,.19,.244)*(1-smooth(y,1.34,1.51)):
-      (1-smooth(y,.73,.95))*smooth(w,0,.06);
-    const lower=1-(arm?smooth(y,1.02,1.19):smooth(y,.35,.52));
-    const j=i*4;
-    indices[j+1]=joint;
-    indices[j+2]=joint+1;
-    weights[j]=1-limb;
-    weights[j+1]=limb*(1-lower);
-    weights[j+2]=limb*lower;
+// The same cool steel ramp supplies diffuse and emissive colour. This keeps
+// the charcoal suit and white mask legible under the alarm and hit lights.
+function suitFinish(){
+  const rgba=new Uint8ClampedArray(256*4);
+  for(let i=0;i<256;i++){
+    rgba[i*4]=i*.96;rgba[i*4+1]=i*1.03;rgba[i*4+2]=i*1.12;rgba[i*4+3]=255;
   }
-  pos.needsUpdate=true;
-  geometry.setAttribute("skinIndex",new T.Uint16BufferAttribute(indices,4));
-  geometry.setAttribute("skinWeight",new T.Float32BufferAttribute(weights,4));
-  return geometry;
+  const map=new T.DataTexture(new Uint8Array(rgba.buffer),256,1);
+  map.colorSpace=T.SRGBColorSpace;
+  map.minFilter=map.magFilter=T.LinearFilter;
+  map.needsUpdate=true;
+  return new T.MeshStandardMaterial({map});
 }
 
 export function suitInstance(geometry,base) {
@@ -77,7 +82,7 @@ export function suitInstance(geometry,base) {
   const skeleton=new T.Skeleton(bones);
   mesh.bind(skeleton);
   // Conservative sphere includes every articulated pose. Do not rescan
-  // 84,563 skinned vertices on each view, or clip a moving foot.
+  // 19,179 skinned vertices on each view, or clip a moving foot.
   mesh.boundingSphere=new T.Sphere(new T.Vector3(0,.9,0),1.12);
   return {mesh,update(phase,moving,hit,alert){
     const swing=moving?Math.sin(phase):0;
@@ -99,35 +104,25 @@ export function suitInstance(geometry,base) {
   }};
 }
 
-export async function loadRevenant(file) {
-  const bytes=await checkCandidate(file);
-  const {loadLocalModel,disposeModel}=await import("../../foundry/model.js");
-  const {group,size}=await loadLocalModel(bytes,CANDIDATE.dimension);
-  try{
-    const parts=[];
-    group.traverse(o=>{if(o.isMesh)parts.push(o);});
-    if(parts.length!==1||!parts[0].material.map||Math.abs(size[1]-1.8)>1e-5||Math.max(size[0],size[2])>.7)
-      throw Error("Unexpected model bounds or material.");
-    const {geometry,material,matrixWorld}=parts[0];
-    // The verified static suit looks along +X. Bake the fitted transform
-    // before adding the per-instance skeleton under each actor's +Z pivot.
-    geometry.applyMatrix4(new T.Matrix4().makeRotationY(-Math.PI/2).multiply(matrixWorld));
-    weightSuit(geometry);
-    let closed=false;
-    return {
-      create(){
-        if(closed)throw Error("The model has been removed.");
-        return suitInstance(geometry,material);
-      },
-      // Renderer lifetime is one deck. Release its GPU buffers but retain
-      // the decoded private bitmap for the next deck until explicitly cleared.
-      releaseGPU(){geometry.dispose();material.map.dispose();},
-      dispose(){if(!closed){closed=true;disposeModel(group);}}
-    };
-  }catch(error){disposeModel(group);throw error;}
+export async function loadRevenant(){
+  // Fetch integrity also works on a LAN server without Web Crypto.
+  const integrity="sha256-"+btoa(String.fromCharCode(...REVENANT.sha256.match(/../g).map(v=>parseInt(v,16))));
+  const response=await fetch(url,{mode:"same-origin",redirect:"error",integrity,signal:AbortSignal.timeout(8000)});
+  if(!response.ok)throw Error("Missing Revenant game asset");
+  const geometry=decodeSuit(await response.arrayBuffer()),base=suitFinish();
+  let closed=false;
+  function releaseGPU(){geometry.dispose();base.map.dispose();}
+  return {
+    create(){
+      if(closed)throw Error("Revenant already disposed");
+      return suitInstance(geometry,base);
+    },
+    releaseGPU,
+    dispose(){if(!closed){closed=true;releaseGPU();base.dispose();}}
+  };
 }
 
-export function previewActor(level,roster){
+export function revenantActor(level,roster){
   if(level.kind==="fixture")return roster[0]?.id;
   if(level.deck===4)return roster.find(e=>e.marked)?.id;
   return null;
