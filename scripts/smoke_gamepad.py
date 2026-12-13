@@ -28,7 +28,7 @@ def check(page, url):
     page.clock.install(time=now)
     page.clock.pause_at(now+timedelta(seconds=1))
     page.goto(url)
-    page.wait_for_function("!document.querySelector('#fixture').disabled", polling=20)
+    page.locator("#fixture:enabled").wait_for(state="attached")
 
     def frame(*buttons, axes=(0, 0, 0, 0)):
         page.evaluate("""([buttons,axes])=>{
@@ -110,7 +110,9 @@ def check(page, url):
     require(page.inner_text("#weaponName") == "HX-12", "pad selection before handover")
     tap(9)
     page.click("#resume")
-    page.wait_for_function("document.pointerLockElement && document.getElementById('menu').hidden", polling=20)
+    # Locator waits avoid Playwright's string polling under the offline CSP.
+    page.locator("#menu").wait_for(state="hidden")
+    require(page.evaluate("document.pointerLockElement===document.getElementById('view')"), "mouse capture failed")
     frame()
     page.keyboard.press("1")
     frame()

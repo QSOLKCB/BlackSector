@@ -38,8 +38,9 @@ def play(page, origin, evidence):
     def enter(button):
         page.click(button)
         page.click("#resume")
-        page.wait_for_function("""document.pointerLockElement===document.getElementById('view')
-            && document.getElementById('menu').hidden""", polling=20)
+        # Locator waits avoid Playwright's string polling under the offline CSP.
+        page.locator("#menu").wait_for(state="hidden")
+        require(page.evaluate("document.pointerLockElement===document.getElementById('view')"), "mouse capture failed")
         page.clock.fast_forward(100)
 
     def capture(name):
@@ -53,7 +54,7 @@ def play(page, origin, evidence):
     page.clock.install(time=now)
     page.clock.pause_at(now + timedelta(seconds=1))
     page.goto(origin)
-    page.wait_for_function("!document.getElementById('fixture').disabled", polling=20)
+    page.locator("#fixture:enabled").wait_for(state="attached")
     require(page.get_attribute("#modelStatus", "data-state") == "ready", "Embedded Revenant unavailable")
     page.select_option("#quality", "low")
     enter("#fixture")
@@ -64,7 +65,8 @@ def play(page, origin, evidence):
     require(page.inner_text("#ammo").startswith("23 /") and page.inner_text("#hitFeedback"), "Training click missed")
     capture("offline-training.png")
     page.keyboard.press("Escape")
-    page.wait_for_function("!document.pointerLockElement && !document.getElementById('menu').hidden", polling=20)
+    page.locator("#menu").wait_for(state="visible")
+    require(page.evaluate("!document.pointerLockElement"), "mouse capture persisted after pause")
     page.click("#restart")
     enter("#shift")
     require("INTAKE" in page.inner_text("#deck").upper(), "Failed to enter campaign")
